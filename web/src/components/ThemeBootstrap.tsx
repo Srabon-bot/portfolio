@@ -29,7 +29,7 @@
 import { useEffect } from "react";
 import { useServerInsertedHTML } from "next/navigation";
 
-const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("theme");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;if(d)document.documentElement.classList.add("dark");}catch(e){}})();`;
+const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem("theme");var d=t?t==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;if(d)document.documentElement.classList.add("dark");var k="design-skin";var q=new URLSearchParams(location.search).get("skin");var s=q==="aurora"||q==="neon"||q==="current"?q:localStorage.getItem(k);if(q&&s)localStorage.setItem(k,s);if(s&&s!=="current")document.documentElement.dataset.skin=s;else document.documentElement.removeAttribute("data-skin");}catch(e){}})();`;
 
 export function ThemeBootstrap() {
   useServerInsertedHTML(() => (
@@ -47,6 +47,18 @@ export function ThemeBootstrap() {
       dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     }
     document.documentElement.classList.toggle("dark", dark);
+
+    /* Re-apply the preview skin after hydration, matching the inline script. */
+    try {
+      const skin = localStorage.getItem("design-skin");
+      if (skin && skin !== "current") {
+        document.documentElement.dataset.skin = skin;
+      } else {
+        document.documentElement.removeAttribute("data-skin");
+      }
+    } catch {
+      /* storage unavailable — keep the default skin */
+    }
   }, []);
 
   return null;

@@ -392,3 +392,70 @@
     border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%;
   }
 }
+
+/* ── Dev-only design preview ─────────────────────────────────────────
+ * Suppress transitions for one frame while the skin attribute swaps, so
+ * every color/shadow transition does not fire at once.                   */
+.skin-switching *,
+.skin-switching *::before,
+.skin-switching *::after {
+  transition: none !important;
+}
+
+.design-skin-toggle {
+  position: fixed;
+  left: 1rem;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-ink);
+  border-radius: 9999px;
+  box-shadow: 3px 3px 0 var(--color-ink-shadow);
+}
+
+.design-skin-toggle__label {
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.design-skin-toggle__btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.design-skin-toggle__btn[aria-pressed="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-ink);
+  color: var(--color-on-accent);
+}
+
+.design-skin-toggle__btn:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 380px) {
+  .design-skin-toggle__label {
+    display: none;
+  }
+  .design-skin-toggle__btn {
+    padding: 0 9px;
+  }
+}

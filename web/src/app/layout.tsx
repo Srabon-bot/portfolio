@@ -13,6 +13,7 @@ import { Fredoka, Nunito } from "next/font/google";
 import { ProgressRule, BackToTop } from "@/components/ui/ScrollMarker";
 import { RainbowWave } from "@/components/ui/RainbowWave";
 import { ThemeBootstrap } from "@/components/ThemeBootstrap";
+import { DesignSkinToggle } from "@/components/DesignSkinToggle";
 import "./globals.css";
 
 /* Fredoka — variable display face for h1–h3 and wordmarks */
@@ -95,6 +96,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Scroll furniture — reading progress + back-to-top */}
         <ProgressRule />
         <BackToTop />
+        {process.env.NODE_ENV === "development" && <DesignSkinToggle />}
         {children}
       </body>
     </html>
