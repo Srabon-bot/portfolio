@@ -155,7 +155,7 @@ export function SkillsSection({ skills }: SkillsSectionProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           {groups.map((group, index) => {
             /* Each toolbox panel gets its own pastel clay fill */
-            const pastels = ["var(--color-peach)", "var(--color-sky)", "var(--color-mint)", "var(--color-lavender)"];
+            const pastels = ["var(--pastel-1)", "var(--pastel-2)", "var(--pastel-3)", "var(--pastel-4)"];
             const pastel = pastels[index % pastels.length];
 
             return (

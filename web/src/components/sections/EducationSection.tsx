@@ -92,7 +92,7 @@ export function EducationSection({ education }: EducationSectionProps) {
                       <span
                         className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full flex-shrink-0 text-on-pastel"
                         style={{
-                          background: "var(--color-mint)",
+                          background: "var(--plate-bg)",
                           border: "2px solid var(--color-ink)",
                           boxShadow: "2px 2px 0 var(--color-ink-shadow)",
                         }}

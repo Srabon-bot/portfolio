@@ -99,7 +99,7 @@ export function SectionRail() {
                       style={{
                         borderRadius: "50%",
                         background: active
-                          ? "var(--color-peach)"
+                          ? "var(--rail-active)"
                           : "var(--color-surface-2)",
                         border: "2px solid var(--color-ink)",
                         boxShadow: active

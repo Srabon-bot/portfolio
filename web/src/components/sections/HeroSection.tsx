@@ -192,7 +192,7 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
               <span
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold text-on-pastel"
                 style={{
-                  background: "var(--color-sky)",
+                  background: "var(--stat-1)",
                   border: "2.5px solid var(--color-ink)",
                   borderRadius: "9999px",
                   boxShadow: "3px 3px 0 var(--color-ink-shadow)",
@@ -203,7 +203,7 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
               <span
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold text-on-pastel"
                 style={{
-                  background: "var(--color-mint)",
+                  background: "var(--stat-2)",
                   border: "2.5px solid var(--color-ink)",
                   borderRadius: "9999px",
                   boxShadow: "3px 3px 0 var(--color-ink-shadow)",

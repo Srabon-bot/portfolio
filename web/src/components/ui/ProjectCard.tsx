@@ -83,7 +83,7 @@ export function ProjectCard({ project, index = 0 }: ProjectCardProps) {
           aria-hidden="true"
           className="absolute top-3 left-3 inline-flex items-center justify-center min-w-9 h-9 px-2 rounded-full text-xs font-extrabold tabular-nums text-on-pastel"
           style={{
-            background: "var(--color-mint)",
+            background: "var(--plate-bg)",
             border: "2px solid var(--color-ink)",
             boxShadow: "2px 2px 0 var(--color-ink-shadow)",
           }}

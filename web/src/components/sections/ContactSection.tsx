@@ -138,7 +138,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
           {/* ── Left / Top: contact info cards (1 col < sm, 2x2 >= sm) ──── */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {contactLinks.map((link, i) => {
-              const pastels = ["var(--color-peach)", "var(--color-sky)", "var(--color-lavender)", "var(--color-mint)"];
+              const pastels = ["var(--pastel-1)", "var(--pastel-2)", "var(--pastel-3)", "var(--pastel-4)"];
               return (
               <Reveal key={link.label} delay={i * STAGGER} className="min-w-0">
               <div

@@ -94,7 +94,7 @@ export function BackToTop() {
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2 pointer-events-none"
       }`}
       style={{
-        background: "var(--color-sky)",
+        background: "var(--back-to-top-bg)",
         border: "2.5px solid var(--color-ink)",
         boxShadow: "3px 3px 0 var(--color-ink-shadow)",
         /* Keep clear of the mobile sticky action bar */

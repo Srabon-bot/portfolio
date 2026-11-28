@@ -163,7 +163,7 @@ export function TopBar({ profile }: TopBarProps) {
             <Link
               href="/resume"
               className="hidden md:inline-flex items-center justify-center text-sm font-bold text-on-pastel px-4 py-1 min-h-11 whitespace-nowrap shrink-0 clay-btn"
-              style={{ background: "var(--color-sky)", borderRadius: "9999px", borderWidth: "2.5px" }}
+              style={{ background: "var(--action-pill)", borderRadius: "9999px", borderWidth: "2.5px" }}
             >
               Resume
             </Link>

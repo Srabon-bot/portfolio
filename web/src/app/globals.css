@@ -79,6 +79,20 @@
   --clay-surface-glass: var(--color-surface);
   --top-bar-bg: var(--color-bg);
 
+  /* Decorative hue order — Aurora reorders these to lavender → accent →
+     mint → peach so every sequence reads from the same spectrum.        */
+  --pastel-1: var(--color-peach);
+  --pastel-2: var(--color-sky);
+  --pastel-3: var(--color-mint);
+  --pastel-4: var(--color-lavender);
+  --section-marker-gradient: linear-gradient(90deg, var(--color-peach), var(--color-sky));
+  --rail-active: var(--color-peach);
+  --back-to-top-bg: var(--color-sky);
+  --plate-bg: var(--color-mint);
+  --stat-1: var(--color-sky);
+  --stat-2: var(--color-mint);
+  --action-pill: var(--color-sky);
+
   /* Wave field — the pen's diagonal glow sweep, recoloured to palette C
      (lavender / electric blue / mint / cantaloupe). Geometry + 45s loop come
      from the original; only hue, opacity and edge softness are site-tuned. */
@@ -499,6 +513,28 @@
   --clay-frame-border: 3px solid transparent;
   --clay-surface-glass: color-mix(in srgb, var(--color-surface) 62%, transparent);
   --top-bar-bg: color-mix(in srgb, var(--color-bg) 82%, transparent);
+
+  --pastel-1: var(--color-lavender);
+  --pastel-2: var(--color-accent);
+  --pastel-3: var(--color-mint);
+  --pastel-4: var(--color-peach);
+  --section-marker-gradient: linear-gradient(
+    90deg,
+    var(--color-lavender),
+    var(--color-accent) 38%,
+    var(--color-mint) 70%,
+    var(--color-peach)
+  );
+  --rail-active: var(--color-accent);
+  --back-to-top-bg: var(--color-lavender);
+  --plate-bg: var(--color-lavender);
+  --stat-1: var(--color-lavender);
+  --stat-2: var(--color-mint);
+  --action-pill: var(--color-lavender);
+  --strip-1: var(--color-lavender);
+  --strip-2: var(--color-accent);
+  --strip-3: var(--color-mint);
+  --strip-4: var(--color-peach);
 }
 
 [data-skin="aurora"].dark {
@@ -508,6 +544,9 @@
   --color-border: #2A3040;
   --color-ink: color-mix(in oklab, var(--color-lavender) 34%, #6E8593);
   --color-ink-shadow: color-mix(in oklab, var(--color-lavender) 42%, #000000);
+  --color-text: #EFEDF7;
+  --color-muted: #B0ADBF;
+  --color-faint: #938FA3;
   --wave-center: 22%;
   --wave-mid: 15%;
   --wave-outer: 9%;
@@ -561,6 +600,18 @@
     2px 2px 0 var(--color-ink-shadow),
     0 6px 16px color-mix(in srgb, var(--color-peach) 16%, transparent);
   transform: translate(2px, 2px);
+}
+
+[data-skin="aurora"] .rule-gold {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-lavender) 15%,
+    var(--color-accent) 45%,
+    var(--color-mint) 72%,
+    var(--color-peach) 90%,
+    transparent
+  );
 }
 
 /* ── Skin 2: Neon Clay — luminous edges ───────────────────────────────
