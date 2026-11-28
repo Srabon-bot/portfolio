@@ -459,3 +459,106 @@
     padding: 0 9px;
   }
 }
+
+/* ── Skin 1: Aurora — daylight clay ───────────────────────────────────
+ * Keeps the hard press, but warms the paper and tints the ink shadow.    */
+[data-skin="aurora"] {
+  --color-surface: #FFFDFB;
+  --color-surface-2: #F4EEE8;
+  --color-border: #E2D8CE;
+  --color-ink-shadow: color-mix(in oklab, var(--color-peach) 16%, var(--color-ink));
+  --wave-center: 26%;
+  --wave-mid: 18%;
+  --wave-outer: 10%;
+}
+
+[data-skin="aurora"].dark {
+  --color-surface: #0D151C;
+  --color-surface-2: #17232C;
+  --color-border: #2C3742;
+  --color-ink: color-mix(in oklab, var(--color-lavender) 24%, #6E8593);
+  --color-ink-shadow: color-mix(in oklab, var(--color-lavender) 28%, #000000);
+  --wave-center: 20%;
+  --wave-mid: 14%;
+  --wave-outer: 8%;
+}
+
+[data-skin="aurora"] .clay-card {
+  box-shadow:
+    6px 6px 0 var(--color-ink-shadow),
+    0 14px 32px color-mix(in srgb, var(--color-lavender) 16%, transparent),
+    inset 0 -4px 0 rgb(0 0 0 / 0.10);
+}
+
+[data-skin="aurora"] .clay-btn {
+  box-shadow:
+    4px 4px 0 var(--color-ink-shadow),
+    0 8px 20px color-mix(in srgb, var(--color-peach) 10%, transparent);
+}
+
+[data-skin="aurora"] .clay-btn:hover {
+  box-shadow:
+    2px 2px 0 var(--color-ink-shadow),
+    0 6px 16px color-mix(in srgb, var(--color-peach) 12%, transparent);
+  transform: translate(2px, 2px);
+}
+
+/* ── Skin 2: Neon Clay — luminous edges ───────────────────────────────
+ * Gradient borders and layered glows replace the hard black offset.
+ * Content surfaces stay opaque; only edges carry the light.              */
+[data-skin="neon"] {
+  --color-ink: color-mix(in oklab, var(--color-accent) 26%, #02070A);
+  --color-ink-shadow: color-mix(in oklab, var(--color-accent) 30%, transparent);
+  --color-surface-2: #F1F5F8;
+  --color-border: #C9DCE8;
+  --wave-center: 30%;
+  --wave-mid: 20%;
+  --wave-outer: 12%;
+}
+
+[data-skin="neon"].dark {
+  --color-ink: color-mix(in oklab, var(--color-lavender) 38%, #6E8593);
+  --color-ink-shadow: color-mix(in oklab, var(--color-accent) 50%, transparent);
+  --color-surface: #0B1319;
+  --color-surface-2: #141F27;
+  --color-border: #26323B;
+  --wave-center: 22%;
+  --wave-mid: 15%;
+  --wave-outer: 9%;
+}
+
+[data-skin="neon"] .clay-card {
+  border-width: 2px;
+  border-color: transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(135deg, var(--color-lavender), var(--color-accent), var(--color-mint), var(--color-peach)) border-box;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 45%, transparent),
+    0 10px 30px color-mix(in srgb, var(--color-accent) 18%, transparent),
+    0 0 24px color-mix(in srgb, var(--color-lavender) 16%, transparent);
+}
+
+[data-skin="neon"] .clay-card:hover {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 55%, transparent),
+    0 8px 24px color-mix(in srgb, var(--color-accent) 24%, transparent),
+    0 0 32px color-mix(in srgb, var(--color-lavender) 22%, transparent);
+  transform: translate(2px, 2px);
+}
+
+[data-skin="neon"] .clay-btn {
+  border-width: 2px;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 45%, transparent),
+    0 0 20px color-mix(in srgb, var(--color-accent) 22%, transparent),
+    4px 4px 0 var(--color-ink-shadow);
+}
+
+[data-skin="neon"] .clay-btn:hover {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-ink) 55%, transparent),
+    0 0 28px color-mix(in srgb, var(--color-accent) 30%, transparent),
+    2px 2px 0 var(--color-ink-shadow);
+  transform: translate(2px, 2px);
+}
