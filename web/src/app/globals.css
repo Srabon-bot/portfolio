@@ -71,6 +71,14 @@
   --strip-3: #C6D8C0;
   --strip-4: #D9D2E8;
 
+  /* Clay frame primitives — skins may swap the opaque ring for a glass mat */
+  --clay-frame-pad: 4px;
+  --clay-frame-inner-radius: 16px;
+  --clay-frame-bg: var(--gradient-frame);
+  --clay-frame-border: 3px solid var(--color-ink);
+  --clay-surface-glass: var(--color-surface);
+  --top-bar-bg: var(--color-bg);
+
   /* Wave field — the pen's diagonal glow sweep, recoloured to palette C
      (lavender / electric blue / mint / cantaloupe). Geometry + 45s loop come
      from the original; only hue, opacity and edge softness are site-tuned. */
@@ -461,45 +469,97 @@
 }
 
 /* ── Skin 1: Aurora — daylight clay ───────────────────────────────────
- * Keeps the hard press, but warms the paper and tints the ink shadow.    */
+ * Warm paper, a lavender-tinted night, peach-tinted press shadows and a
+ * single frosted frame. The wave becomes weather around clay objects.   */
 [data-skin="aurora"] {
+  --color-bg: #FFFAF5;
   --color-surface: #FFFDFB;
-  --color-surface-2: #F4EEE8;
-  --color-border: #E2D8CE;
-  --color-ink-shadow: color-mix(in oklab, var(--color-peach) 16%, var(--color-ink));
-  --wave-center: 26%;
-  --wave-mid: 18%;
-  --wave-outer: 10%;
+  --color-surface-2: #F6EEE7;
+  --color-border: #E6D8CC;
+  --color-ink: #0A0705;
+  --color-text: #0A0705;
+  --color-muted: #544A42;
+  --color-faint: #6B5F55;
+  --color-ink-shadow: color-mix(in oklab, var(--color-peach) 38%, var(--color-ink));
+  --wave-center: 28%;
+  --wave-mid: 19%;
+  --wave-outer: 11%;
+
+  /* Glass frame: gradient ring + frosted mat, so the wave reads through */
+  --clay-frame-pad: 12px;
+  --clay-frame-inner-radius: 10px;
+  --clay-frame-bg:
+    linear-gradient(
+        color-mix(in srgb, var(--color-surface) 62%, transparent),
+        color-mix(in srgb, var(--color-surface) 62%, transparent)
+      )
+      padding-box,
+    linear-gradient(135deg, var(--color-lavender), var(--color-peach), var(--color-mint))
+      border-box;
+  --clay-frame-border: 3px solid transparent;
+  --clay-surface-glass: color-mix(in srgb, var(--color-surface) 62%, transparent);
+  --top-bar-bg: color-mix(in srgb, var(--color-bg) 82%, transparent);
 }
 
 [data-skin="aurora"].dark {
-  --color-surface: #0D151C;
-  --color-surface-2: #17232C;
-  --color-border: #2C3742;
-  --color-ink: color-mix(in oklab, var(--color-lavender) 24%, #6E8593);
-  --color-ink-shadow: color-mix(in oklab, var(--color-lavender) 28%, #000000);
-  --wave-center: 20%;
-  --wave-mid: 14%;
-  --wave-outer: 8%;
+  --color-bg: #05070D;
+  --color-surface: #0D1119;
+  --color-surface-2: #171C26;
+  --color-border: #2A3040;
+  --color-ink: color-mix(in oklab, var(--color-lavender) 34%, #6E8593);
+  --color-ink-shadow: color-mix(in oklab, var(--color-lavender) 42%, #000000);
+  --wave-center: 22%;
+  --wave-mid: 15%;
+  --wave-outer: 9%;
+
+  --clay-frame-bg:
+    linear-gradient(
+        color-mix(in srgb, var(--color-surface) 58%, transparent),
+        color-mix(in srgb, var(--color-surface) 58%, transparent)
+      )
+      padding-box,
+    linear-gradient(135deg, var(--color-lavender), var(--color-accent), var(--color-mint))
+      border-box;
+  --clay-surface-glass: color-mix(in srgb, var(--color-surface) 58%, transparent);
+  --top-bar-bg: color-mix(in srgb, var(--color-bg) 78%, transparent);
+}
+
+[data-skin="aurora"] .clay-frame,
+[data-skin="aurora"] .top-bar {
+  -webkit-backdrop-filter: blur(14px) saturate(1.08);
+  backdrop-filter: blur(14px) saturate(1.08);
 }
 
 [data-skin="aurora"] .clay-card {
   box-shadow:
     6px 6px 0 var(--color-ink-shadow),
-    0 14px 32px color-mix(in srgb, var(--color-lavender) 16%, transparent),
+    0 16px 36px color-mix(in srgb, var(--color-lavender) 22%, transparent),
     inset 0 -4px 0 rgb(0 0 0 / 0.10);
+}
+
+[data-skin="aurora"].dark .clay-card {
+  box-shadow:
+    6px 6px 0 var(--color-ink-shadow),
+    0 18px 40px color-mix(in srgb, var(--color-lavender) 26%, transparent),
+    inset 0 -4px 0 rgb(0 0 0 / 0.24);
 }
 
 [data-skin="aurora"] .clay-btn {
   box-shadow:
     4px 4px 0 var(--color-ink-shadow),
-    0 8px 20px color-mix(in srgb, var(--color-peach) 10%, transparent);
+    0 8px 20px color-mix(in srgb, var(--color-peach) 14%, transparent);
+}
+
+[data-skin="aurora"].dark .clay-btn {
+  box-shadow:
+    4px 4px 0 var(--color-ink-shadow),
+    0 10px 26px color-mix(in srgb, var(--color-peach) 18%, transparent);
 }
 
 [data-skin="aurora"] .clay-btn:hover {
   box-shadow:
     2px 2px 0 var(--color-ink-shadow),
-    0 6px 16px color-mix(in srgb, var(--color-peach) 12%, transparent);
+    0 6px 16px color-mix(in srgb, var(--color-peach) 16%, transparent);
   transform: translate(2px, 2px);
 }
 

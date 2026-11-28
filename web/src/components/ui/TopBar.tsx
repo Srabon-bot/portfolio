@@ -103,9 +103,9 @@ export function TopBar({ profile }: TopBarProps) {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-shadow duration-300 ${scrolled ? "bar-shadow" : ""}`}
+      className={`top-bar sticky top-0 z-50 w-full transition-shadow duration-300 ${scrolled ? "bar-shadow" : ""}`}
       style={{
-        background:   "var(--color-bg)",
+        background:   "var(--top-bar-bg, var(--color-bg))",
         borderBottom: "2.5px solid var(--color-ink)",
       }}
     >

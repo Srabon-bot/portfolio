@@ -289,12 +289,14 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
               }
             }
           >
-            {/* Clay frame — thick ink outline + hard offset shadow */}
+            {/* Clay frame — thick ink outline + hard offset shadow.
+                Aurora swaps the ring for a frosted mat via --clay-frame-*. */}
             <div
-              className="relative p-1 rounded-3xl transition-all duration-300"
+              className="clay-frame relative rounded-3xl transition-all duration-300"
               style={{
-                background: "var(--gradient-frame)",
-                border: "3px solid var(--color-ink)",
+                background: "var(--clay-frame-bg)",
+                border: "var(--clay-frame-border)",
+                padding: "var(--clay-frame-pad)",
                 boxShadow: "6px 6px 0 var(--color-ink-shadow)",
               }}
             >
@@ -305,6 +307,7 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
                   width: "min(clamp(320px, 24vw, 346px), calc(100vw - 3.5rem))",
                   aspectRatio: "4 / 5",
                   height: "auto",
+                  borderRadius: "var(--clay-frame-inner-radius)",
                   background: "var(--color-surface)",
                 }}
               >
