@@ -8,21 +8,23 @@
  *               role label (small caps, accent-soft),
  *               one-line tagline,
  *               Download Resume BlobButton with blob behind it.
- *   Right side: large circular avatar image.
+ *   Right side: the Field Pass — a rigid ID card on an elastic lanyard
+ *               (portable kit from portfolio-3.0 / pass-kit), draggable,
+ *               tap-to-flip, portrait + dossier on the card faces.
  *
- * On mobile: avatar stacks above the text (flex-col-reverse so avatar
- * appears at the top on small screens — PRD §5.6).
+ * On mobile: the pass stacks above the text (flex-col-reverse so the pass
+ * appears at the top on small screens).
  *
  * PRD NON-NEGOTIABLE: There is exactly ONE CTA button — "Download Resume".
  * There is NO "Let's talk" button. The Contact section is reached via nav.
  */
 
-import Image from "next/image";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { fadeUp } from "@/lib/motion";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Container } from "@/components/ui/Container";
+import { Pass } from "@/components/Pass";
 import type { Profile } from "@/types";
 
 interface HeroSectionProps {
@@ -38,19 +40,18 @@ interface HeroSectionProps {
 const HERO_STACK = ["React", "Next.js", "TypeScript", "Node.js", "MongoDB"];
 
 export function HeroSection({ profile, stats }: HeroSectionProps) {
-  const reduceMotion = useReducedMotion();
   return (
     <section
       id="hero"
       aria-label="Introduction"
-      className="relative section-pad lg:min-h-[calc(100dvh-3.5rem)] flex items-center"
+      className="relative section-pad overflow-x-clip lg:min-h-[calc(100dvh-3.5rem)] flex items-center pt-0"
       style={{ scrollMarginTop: "4.5rem" }}
     >
       <Container>
-        <div className="flex flex-col-reverse lg:grid lg:grid-cols-2 lg:items-center" style={{ gap: "clamp(2rem, 1.3rem + 2.6vw, 3rem)" }}>
+        <div className="flex flex-col-reverse lg:grid lg:grid-cols-2 lg:items-center" style={{ gap: "clamp(1.25rem, 0.75rem + 1.6vw, 3rem)" }}>
 
         {/* ── Left / Bottom: text content ───────────────────────────── */}
-        <div className="flex flex-col" style={{ gap: "var(--space-block)" }}>
+        <div className="relative z-10 flex flex-col" style={{ gap: "var(--space-block)" }}>
 
           {/* (kicker row + masthead + rule are below) */}
 
@@ -270,81 +271,14 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
           </motion.nav>
         </div>
 
-        {/* ── Right / Top: Squared Animated Hero Image ───────────────── */}
-        <motion.div
-          custom={0}
-          variants={fadeUp}
-          data-motion=""
-          initial="hidden"
-          animate="visible"
-          className="flex justify-center lg:justify-end"
-        >
-          {/* Image wrapper — no looping motion; only a subtle hover scale */}
-          <motion.div
-            className="relative group cursor-pointer"
-            whileHover={
-              reduceMotion ? undefined : {
-                scale: 1.025,
-                transition: { duration: 0.3, ease: "easeOut" },
-              }
-            }
-          >
-            {/* Clay frame — thick ink outline + hard offset shadow.
-                Aurora swaps the ring for a frosted mat via --clay-frame-*. */}
-            <div
-              className="clay-frame relative rounded-3xl transition-all duration-300"
-              style={{
-                background: "var(--clay-frame-bg)",
-                border: "var(--clay-frame-border)",
-                padding: "var(--clay-frame-pad)",
-                boxShadow: "6px 6px 0 var(--color-ink-shadow)",
-              }}
-            >
-              {/* Inner container holding the squared image */}
-              <div
-                className="relative rounded-2xl overflow-hidden"
-                style={{
-                  width: "min(clamp(320px, 24vw, 346px), calc(100vw - 3.5rem))",
-                  aspectRatio: "4 / 5",
-                  height: "auto",
-                  borderRadius: "var(--clay-frame-inner-radius)",
-                  background: "var(--color-surface)",
-                }}
-              >
-                <Image
-                  src={profile.avatarUrl ?? "/avatar-placeholder.jpg"}
-                  alt={`${profile.displayName}'s photo`}
-                  fill
-                  className="object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
-                  priority   /* above-the-fold image — load it eagerly */
-                  sizes="(max-width: 420px) calc(100vw - 3.5rem), (max-width: 1024px) 320px, 346px"
-                />
-
-                {/* Subtle dark gradient overlay at bottom edge for contrast */}
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none"
-                  aria-hidden="true"
-                />
-              </div>
-            </div>
-
-            {/* Top-left <dev /> sticker badge */}
-            <div
-              aria-hidden="true"
-              className="absolute -top-3 -left-3 md:-top-3.5 md:-left-3.5 px-2.5 py-1 rounded-full flex items-center gap-1.5 pointer-events-none"
-              style={{
-                background: "var(--color-lavender)",
-                border: "2.5px solid var(--color-ink)",
-                boxShadow: "3px 3px 0 var(--color-ink-shadow)",
-              }}
-            >
-              <span className="text-xs font-bold text-on-pastel">
-                &lt;dev /&gt;
-              </span>
-            </div>
-
-          </motion.div>
-        </motion.div>
+        {/* ── Right / Top: the Field Pass ────────────────────────────── */}
+        {/* §4 host integration: no reveal/motion transform on this wrapper —
+            a transformed ancestor skews the first drag's measurements, and
+            the pass owns its own physics/flip. The copy column sits at
+            relative z-10 so the card paints behind the text. */}
+        <div className="hero-pass relative z-0 flex w-full justify-center lg:justify-end">
+          <Pass />
+        </div>
 
         </div>
       </Container>

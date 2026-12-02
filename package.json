@@ -11,5 +11,8 @@
     "dev:web": "npm run dev --workspace=web",
     "dev:server": "npm run dev --workspace=server",
     "build:web": "npm run build --workspace=web"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
   }
 }

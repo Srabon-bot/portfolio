@@ -1,0 +1,103 @@
+/* =========================================================
+   FIELD PASS — OPTIONAL host-layout glue
+   ---------------------------------------------------------
+   The pass is a self-contained widget, but its physics measures
+   real pixels: it needs a sized column, the ability to spill
+   horizontally, and a stacking order where page text wins.
+
+   This file mirrors the layout used in portfolio-3.0. Class
+   names are illustrative — the live portfolio uses Tailwind, so
+   translate these four ideas into utilities (see README §5):
+
+     1. hero is position:relative + overflow-x:clip
+     2. copy sits at z-index 1, pass wrapper at z-index 0
+     3. later sections sit at z-index 1 so dragged text stays on top
+     4. below 750px the pass becomes the first hero row
+   ========================================================= */
+
+.hero {
+  position: relative;
+  /* The card can be dragged past its column. Clip the spill without
+     making the hero a scroll container (which would break position:
+     sticky in the nav). */
+  overflow-x: clip;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.78fr);
+  gap: clamp(36px, 5vw, 84px);
+  align-items: start;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-pass {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* Every body section, the contact block and the footer render above the
+   pass layer, so a dragged card passes *behind* the copy. */
+.section > .shell,
+.contact > .shell,
+.site-footer > .shell {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 1180px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.72fr);
+  }
+}
+
+/* Below 750px the pass leads the page: it becomes row 1 and the copy
+   unfolds beneath it. Above 750px it stays beside the copy. */
+@media (max-width: 750px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(6, auto);
+    gap: 0;
+  }
+
+  .hero-copy {
+    display: contents;
+  }
+
+  .hero-pass {
+    grid-row: 1;
+    margin-top: 0;
+  }
+
+  .hero-kicker {
+    grid-row: 2;
+  }
+
+  .hero-title {
+    grid-row: 3;
+  }
+
+  .hero-lead {
+    grid-row: 4;
+  }
+
+  .hero-actions {
+    grid-row: 5;
+  }
+
+  .facts {
+    grid-row: 6;
+    margin-top: 28px;
+  }
+
+  .hero-pass {
+    justify-content: center;
+    padding-left: 0;
+  }
+}

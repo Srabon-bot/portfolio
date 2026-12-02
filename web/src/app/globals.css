@@ -415,6 +415,16 @@
   }
 }
 
+/* The Field Pass layer in the hero renders at z-index 0 (see
+   HeroSection). Everything that comes after the hero — sections, footer —
+   sits at z-index 1 so a dragged card passes *behind* the page copy instead
+   of painting over it. */
+main > section,
+main > footer {
+  position: relative;
+  z-index: 1;
+}
+
 /* ── Dev-only design preview ─────────────────────────────────────────
  * Suppress transitions for one frame while the skin attribute swaps, so
  * every color/shadow transition does not fire at once.                   */

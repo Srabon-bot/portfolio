@@ -15,6 +15,7 @@ import { RainbowWave } from "@/components/ui/RainbowWave";
 import { ThemeBootstrap } from "@/components/ThemeBootstrap";
 import { DesignSkinToggle } from "@/components/DesignSkinToggle";
 import "./globals.css";
+import "./pass.css";
 
 /* Fredoka — variable display face for h1–h3 and wordmarks */
 const fredoka = Fredoka({
