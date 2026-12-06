@@ -54,7 +54,7 @@ check(".pass-card rendered", (await card.count()) === 1);
 
 const rest = await page.evaluate(readCard);
 const aspect = rest.w / rest.h;
-check("card aspect ≈ 54/86", Math.abs(aspect - 54 / 86) < 0.02, {
+check("card aspect ≈ 3/4", Math.abs(aspect - 3 / 4) < 0.02, {
   w: rest.w,
   h: rest.h,
   aspect: +aspect.toFixed(4),

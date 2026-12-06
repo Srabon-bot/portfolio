@@ -9,7 +9,7 @@
  * Both are variable fonts — no weight array needed.
  */
 import type { Metadata } from "next";
-import { Fredoka, Nunito } from "next/font/google";
+import { Archivo, Fredoka, Nunito } from "next/font/google";
 import { ProgressRule, BackToTop } from "@/components/ui/ScrollMarker";
 import { RainbowWave } from "@/components/ui/RainbowWave";
 import { ThemeBootstrap } from "@/components/ThemeBootstrap";
@@ -28,6 +28,14 @@ const fredoka = Fredoka({
 const nunito = Nunito({
   subsets: ["latin"],
   variable: "--font-nunito",
+  display: "swap",
+});
+
+/* Archivo — sharp grotesque reserved for the Field Pass card, so the ID
+   reads like a physical object rather than a clay sticker. */
+const archivo = Archivo({
+  subsets: ["latin"],
+  variable: "--font-archivo",
   display: "swap",
 });
 
@@ -81,7 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fredoka.variable} ${nunito.variable}`}
+      className={`${fredoka.variable} ${nunito.variable} ${archivo.variable}`}
       suppressHydrationWarning
     >
       {/* suppressHydrationWarning: browser extensions (e.g. Grammarly) mutate

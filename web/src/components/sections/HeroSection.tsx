@@ -25,10 +25,12 @@ import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Container } from "@/components/ui/Container";
 import { Pass } from "@/components/Pass";
-import type { Profile } from "@/types";
+import type { Education, Profile } from "@/types";
 
 interface HeroSectionProps {
   profile: Profile;
+  /** First entry feeds the pass's UITS · CSE line and dossier. */
+  education?: Education[];
   /** Real counts for the playful stats pebbles */
   stats?: {
     projects: number;
@@ -39,7 +41,7 @@ interface HeroSectionProps {
 /* Core stack chips featured in the hero for recruiters */
 const HERO_STACK = ["React", "Next.js", "TypeScript", "Node.js", "MongoDB"];
 
-export function HeroSection({ profile, stats }: HeroSectionProps) {
+export function HeroSection({ profile, education, stats }: HeroSectionProps) {
   return (
     <section
       id="hero"
@@ -277,7 +279,7 @@ export function HeroSection({ profile, stats }: HeroSectionProps) {
             the pass owns its own physics/flip. The copy column sits at
             relative z-10 so the card paints behind the text. */}
         <div className="hero-pass relative z-0 flex w-full justify-center lg:justify-end">
-          <Pass />
+          <Pass profile={profile} education={education?.[0] ?? null} />
         </div>
 
         </div>

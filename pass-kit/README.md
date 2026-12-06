@@ -6,6 +6,16 @@ with real rope physics in the DOM/SVG (text stays crisp). This folder is the
 handoff package — code, styles, assets, host-integration notes and a QA
 script.
 
+> **2026-12-06 update:** the live hero card was redesigned — 3:4 card,
+> minimal editorial type, live profile/education data, a theme-aware sage
+> band and a token-driven lanyard. `components/Pass.tsx` and
+> `styles/pass.css` in this folder mirror that current design, including
+> the nav-height lanyard riser, the right-side intro swing and the fixed-size
+> (no translateZ/tilt) card with no cast shadow;
+> `Pass.plain.tsx` remains the legacy standalone variant. The notes below
+> describe the original field-pass snapshot where they differ (aspect
+> ratio, SHS copy, olive webbing).
+
 - **Source of truth:** `/home/srabon/Projects/portfolio-3.0` @ `ad91345`
 - **Target:** `https://portfolio2-0-seven-liart.vercel.app/` (Next.js App
   Router + Tailwind), replacing the static hero portrait.
@@ -33,7 +43,6 @@ pass-kit/
 │  └─ hero-integration.css       ← OPTIONAL example host layout / z-index / mobile order
 ├─ assets/
 │  ├─ srabon-pass.webp           ← cutout portrait, 900×1061, alpha, 113 KB
-│  ├─ strap-grain.png            ← 256×256 tileable olive webbing texture
 │  └─ pass-qr.png                ← 240×240 mailto QR
 ├─ examples/
 │  └─ HeroExample.tsx            ← minimal hero composition using the pass
@@ -73,8 +82,7 @@ mkdir -p components/pass
 cp pass-kit/components/Pass.tsx components/pass/Pass.tsx
 
 # 2) assets
-cp pass-kit/assets/srabon-pass.webp pass-kit/assets/strap-grain.png \
-   pass-kit/assets/pass-qr.png public/
+cp pass-kit/assets/srabon-pass.webp pass-kit/assets/pass-qr.png public/
 
 # 3) styles (global, imported once)
 cp pass-kit/styles/pass.css app/pass.css
@@ -114,13 +122,15 @@ copy or be clipped by the hero.
 
 ### 3.2 Copy the assets
 
-All three must land in the public root (or under `basePath`):
+Both images must land in the public root (or under `basePath`):
 
 | File | Used by | Notes |
 |---|---|---|
 | `srabon-pass.webp` | front portrait | cutout with alpha, 900×1061 |
-| `strap-grain.png` | SVG `<pattern>` webbing | tileable 256×256 |
 | `pass-qr.png` | back QR | encodes `mailto:srabon361@gmail.com` |
+
+The webbing is generated from the `--pass-strap` / `--pass-stitch` /
+`--pass-fold` tokens (SVG pattern), so `strap-grain.png` is no longer needed.
 
 If the app is served from a sub-path, copy them into
 `public/<basePath>/` and pass `<Pass basePath="/<basePath>" />`.
@@ -251,12 +261,12 @@ no transform / filter / perspective on ancestors (perspective belongs on .pass-h
 
 | Piece | Rule | Why |
 |---|---|---|
-| `.pass-stage` | `position: relative; isolation: isolate; min-height: 690px; width: 100%` | owns the shadow, stacking context and vertical room |
-| `.pass-hanger` | width `clamp(260px, 25vw, 330px)`, `padding-top` = rope rest length, `perspective: 1500px` | the hinge/anchor and 3D tilt |
-| `.pass-card` | `aspect-ratio: 54/86; width: 84.5%; transform-origin: 50% 0` | rigid body; top-centre hinge |
+| `.pass-stage` | `position: relative; isolation: isolate; min-height: 690px; width: 100%` | stacking context and vertical room |
+| `.pass-hanger` | width `clamp(260px, 25vw, 330px)`, `padding-top` = rope rest length, `perspective: 1500px` | the hinge/anchor and flip perspective |
+| `.pass-card` | `aspect-ratio: 3/4; width: 84.5%; transform-origin: 50% 0` | rigid body; top-centre hinge |
 | `.pass-flip` | `transform-style: preserve-3d; transition: transform 700ms …` | front/back faces |
 | `.pass-face` | `container-type: inline-size` | all internal sizing uses `cqw` |
-| `.pass-shadow` | absolute, `z-index: -1`, card-sized | cast shadow behind the card |
+| `.pass-strap` | absolute, `overflow: visible` | lanyard ribbon; a riser above the hook runs behind the sticky nav |
 
 Responsive:
 
@@ -264,8 +274,8 @@ Responsive:
 - `≤750px` → stage min-height `0`, pass becomes the first hero row.
 - `≤680px` → hanger `min(68vw, 248px)`.
 
-Measured geometry at 1440×900: hanger **330×644**, card **279×444**, rest
-span **200**. At 1024: card **220×350**. At 390: card **210×334**.
+Measured geometry at 1440×900: hanger **330×636**, card **279×372**, rest
+length **264**. At 1024: card **220×293**. At 390: card **210×280**.
 
 ---
 
@@ -289,8 +299,8 @@ All simulation is in `Pass.tsx`; there is no animation library.
 ### Card vs. lanyard
 
 - **The card is a rigid body.** Its transform contains only
-  `translate3d(...) rotateX(...) rotateY(...) rotateZ(...)` — **no scale**.
-  Width and height never change while moving. `aspect-ratio: 54/86` and
+  `translate3d(...) rotateZ(...)` — **no scale, translateZ or depth tilt**.
+  It keeps its exact rendered size while moving. `aspect-ratio: 3/4` and
   `overflow: hidden` on the faces guarantee it cannot be pulled apart.
 - **The lanyard is elastic.** On a big pull the hinge target is clamped to
   `restLen × 9`, which lets the ribbon stretch and the card reach the window
@@ -302,9 +312,10 @@ All simulation is in `Pass.tsx`; there is no animation library.
 - Release: damped spring back to the hook, then the physics loop idles
   (`settled()` guard + `requestAnimationFrame` stop).
 - Clamps: pointer 6 px inside the viewport; drag travel ±420 px; card angle
-  ±0.78 rad; tilt ±0.2 rad X / ±0.3 rad Y; lift 34 px.
-- Shadow: card-sized plate at +16 px X / +24 px Y, `blur(16px)`,
-  `rgba(20,18,15,.55)`, opacity 0.16 → 0.05 with lift.
+  ±0.78 rad.
+- No cast shadow plate: the faces draw only a hairline edge.
+- Intro: on first load the pass is placed to the right of the hook and swings
+  home as a damped pendulum (`INTRO_SWING`). Reduced motion skips it.
 
 ### Flip
 
@@ -318,7 +329,7 @@ All simulation is in `Pass.tsx`; there is no animation library.
 | Mode | Behaviour |
 |---|---|
 | Desktop mouse / pen | drag anywhere in the window; release springs back |
-| Touch | **drag intentionally disabled**; tap flips (page scroll stays native) |
+| Touch | drag enabled with `touch-action: none`; a tap flips |
 | Keyboard | card is a real `<button>`; Enter/Space flips; focus ring inherits host |
 | `prefers-reduced-motion` | no simulation, rope static, flip transition removed, tap still flips |
 | Offscreen | `IntersectionObserver` pauses the loop; resumes on re-entry |
@@ -329,35 +340,48 @@ All simulation is in `Pass.tsx`; there is no animation library.
 ## 7. Component API & content
 
 ```tsx
-export type PassProps = {
-  basePath?: string;   // prefix for the 3 asset URLs, default ""
-  className?: string;  // extra class on .pass-stage, for host hooks
+export type PassProfile = {
+  name: string;
+  displayName?: string;
+  role?: string;
+  location?: string;
+  email?: string;
+  github?: string;
+  linkedin?: string;
 };
 
-export function Pass({ basePath = "", className }: PassProps = {}) {}
+export type PassEducation = {
+  institution?: string;
+  degree?: string;
+  period?: string;
+  location?: string;
+};
+
+export type PassProps = {
+  basePath?: string;          // prefix for the 2 image URLs, default ""
+  className?: string;         // extra class on .pass-stage, for host hooks
+  profile?: PassProfile;      // live name, role, location, email, links
+  education?: PassEducation;  // first entry -> UITS · CSE + period
+};
 ```
 
-All copy lives in the JSX (front: §`pass-front`; back: §`pass-back`). Facts
-currently shown:
+The card is data-driven; the fallbacks below keep it populated when the host
+passes no props. Facts currently shown:
 
 | Field | Value |
 |---|---|
-| Card name | `Srabon` |
-| Role | `Full-stack engineer` |
-| Base | `Dhaka, Bangladesh` |
-| Stack | `MERN · Next.js` |
-| Legal name (back) | `Shahriar Hossain Srabon` |
-| Email | `srabon361@gmail.com` |
-| Phone | `+880 1995-544201` |
-| Education | `B.Sc. CSE — UITS`, `2023—2027 · CGPA 3.69` |
-| Languages | `Bangla · English · Hindi` |
-| Links | `github.com/Srabon-bot`, `linkedin.com/in/shahriar-hossain` |
-| ID | `SHS–26–001` |
-| Status | `Open to junior full-stack roles and internships` ← confirm before shipping |
+| Card name | `profile.name` → `SHAHRIAR / SRABON` |
+| Role | `profile.role` → `FULL-STACK / DEVELOPER · MERN` |
+| Education | first `education` entry → `UITS · CSE` + period |
+| Country | `profile.location` → `BANGLADESH` |
+| Legal name (back) | `profile.name` |
+| Email / links | `profile.email`, `profile.github`, `profile.linkedin` |
+| Based (back) | `profile.location` |
+| ID | `ID / 001` (static) |
+| Status | `Open to junior full-stack roles and internships` (static) |
 
-Anything that changes (email, links, status) must be updated in **both** the
-JSX and the QR image. The QR encodes the mailto address, not the visible
-text.
+The QR asset is fixed at `pass-qr.png`; regenerate it if the contact target
+changes.
 
 ---
 
@@ -381,15 +405,16 @@ npx sharp-cli -i portrait.png -o srabon-pass.webp --format webp --quality 86
 node -e "require('sharp')('portrait.png').resize(900,1061,{fit:'cover',position:'top'}).webp({quality:86}).toFile('srabon-pass.webp')"
 ```
 
-### Webbing — `strap-grain.png`
+### Webbing — generated
 
-256×256 tileable olive texture used by an SVG `<pattern>`. Keep it seamless
-and low-contrast; it is stretched along the ribbon.
+The ribbon weave is an SVG `<pattern>` built from `--pass-strap`,
+`--pass-stitch` and `--pass-fold`, so it follows the host theme and needs no
+raster asset. Change those tokens to reskin the lanyard.
 
 ### QR — `pass-qr.png`
 
 240×240, dark modules on light, `mailto:srabon361@gmail.com`. Regenerate with
-any QR tool if the email changes. Rendered at `30cqw` inside a paper pad.
+any QR tool if the email changes. Rendered at `26cqw` inside a sage pad.
 
 ---
 
@@ -397,22 +422,23 @@ any QR tool if the email changes. Rendered at `30cqw` inside a paper pad.
 
 Scoped to `.pass-stage` so the host palette cannot leak in:
 
-| Token | Value |
+| Token | Source |
 |---|---|
-| `--pass-paper` | `#f2eee5` bone |
-| `--pass-white` | `#fcfaf4` card face |
-| `--pass-ink` | `#14120f` |
-| `--pass-muted` | `#615b4e` |
-| `--pass-line` | `rgba(20,18,15,.16)` |
-| `--pass-line-strong` | `rgba(20,18,15,.34)` |
-| `--pass-signal` | `#e23e12` vermilion |
-| `--pass-signal-bright` | `#ff7a4d` |
-| `--pass-sans` | Archivo → system sans |
-| `--pass-mono` | JetBrains Mono → system mono |
+| `--pass-card` | `var(--color-surface)` |
+| `--pass-card-2` | surface mixed 8% toward mint (back face) |
+| `--pass-text` | `var(--color-text)` |
+| `--pass-muted` | `var(--color-muted)` |
+| `--pass-line` | 14% text |
+| `--pass-line-strong` | 30% text |
+| `--pass-band` | `var(--color-mint)` (sage band / QR pad) |
+| `--pass-strap` | `var(--color-ink)` (near-black light, steel dark) |
+| `--pass-stitch` | 55% mint |
+| `--pass-fold` | 40% page background |
+| `--pass-sans` | Archivo → Helvetica/system sans |
+| `--pass-mono` | host mono → system mono |
 
 Override any of these on `.pass-stage` to reskin without editing rules. The
-olive lanyard (`#4e5a3b`) and metal gradient live in the SVG and are edited
-inline.
+metal clip gradient lives in the SVG and uses the same tokens.
 
 ---
 
@@ -426,7 +452,7 @@ Read these before "fixing" the layout.
    `.pass-face` — its own `cqw` would resolve against whatever contains it.
    That is why `.pass-front`'s padding is `%` and everything else is `cqw`.
    Change it to `cqw` and you get 152 px of padding in a 279 px card.
-2. **Never scale the card.** The transform is rotate-only. Any `scale()`
+2. **Never scale the card.** The transform is translate + rotate only. Any `scale()`
    (including from a host hover transition) makes it look stretched while
    moving. If the host has `transition-transform`/`group-hover:scale-*` on
    ancestors, keep them off this subtree.
@@ -440,18 +466,19 @@ Read these before "fixing" the layout.
 7. **Pointer capture** is set on the card, but move/up listeners are on
    `window` so the drag survives leaving the card. Do not move them onto the
    card.
-8. **Touch drag is disabled on purpose** (`pointerType === "touch"` early
-   return) so a swipe scrolls the page. Tap flips. Do not re-enable without
-   adding `touch-action: none` and careful scroll arbitration.
+8. **Touch drag is enabled**, matching the mouse: `touch-action: none` is
+   set on the card so the lanyard follows a finger, and a tap (moved < 5 px,
+   held < 350 ms) still flips. The page does not scroll while dragging the
+   card.
 9. **The physics measures after paint.** If an ancestor animates in with a
    transform, the first `getBoundingClientRect()` can be off; remove reveal
    transforms on the pass wrapper.
 10. **`next/image` with `fill`** injects `position:absolute; inset:0`. The
     plain variant relies on the kit's `.pass-photo img` rule instead — keep
     that rule if you rewrite the CSS.
-11. **The shadow is a sibling with `z-index: -1`** inside `.pass-stage`'s
-    isolated stacking context. If you add a background to `.pass-stage`, the
-    shadow disappears behind it.
+11. **The strap riser runs above the hanger.** `.pass-strap` needs
+    `overflow: visible`, and the sticky nav must sit above the pass so it can
+    hide the part of the ribbon above its edge.
 12. **Reduced motion must still flip.** The JS turns off simulation but the
     button click must keep working; only the CSS transition is removed.
 
@@ -473,7 +500,7 @@ URL=http://localhost:3000 node pass-kit/scripts/verify.mjs
 It checks:
 
 - no console/page errors, no horizontal overflow
-- card aspect ratio is 54/86 and **offsetWidth/offsetHeight do not change
+- card aspect ratio is 3/4 and **offsetWidth/offsetHeight do not change
   while dragged** (the rigid-body requirement)
 - transform contains rotation but **no `scale`**
 - drag moves the card, release returns it to identity
@@ -501,7 +528,7 @@ Expected desktop measurements (1440×900, from the source site):
 
 ```json
 { "stage": {"w":486.6,"h":690}, "hanger": {"w":330,"h":644.1},
-  "card": {"w":278.8,"h":444.1}, "restSpan": 200, "theta": 0 }
+  "card": {"w":278.8,"h":371.8}, "restSpan": 200, "theta": 0 }
 ```
 
 ---
@@ -528,9 +555,9 @@ without importing the whole design system.
 | Card appears above the headline | z-index of copy column missing | `relative z-10` on copy, `relative z-0` on pass |
 | Text looks 2× too padded | `.pass-front` padding changed to `cqw` | keep it `%` (see §10.1) |
 | Back face is mirrored | missing `backface-visibility` / `preserve-3d` | restore both rules |
-| Card stretches on drag | a `scale` transition on an ancestor, or the rigid clamp removed | remove host scale; keep the rotate-only transform |
+| Card stretches on drag | a `scale` transition on an ancestor, or the rigid clamp removed | remove host scale; keep the translate + rotate transform |
 | Drag does nothing | `touch-action` / pointer handlers moved, or reduced-motion active | keep handlers on window; check `prefers-reduced-motion` |
-| Shadow invisible | `.pass-stage` got a background | remove it or move the shadow above that background |
+| Strap does not reach the nav | `.pass-strap` clipped, or nav not above the pass | restore `overflow: visible`; keep nav z-index above the stage |
 | Flip snaps instead of animating | global reduced-motion CSS sets `transition-duration: 0.01ms` | expected in reduced mode; exclude `.pass-flip` if undesired |
 | Fonts wrong | Archivo / JetBrains Mono not loaded | load per §3.4 or accept fallbacks |
 

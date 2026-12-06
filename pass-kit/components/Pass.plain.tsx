@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
@@ -18,6 +18,17 @@ const GRAVITY = 2400;
 const DAMPING = 0.995;
 const ITERATIONS = 10;
 const STIFFNESS = 0.9;
+/* How far the pass is pulled to the right before the intro swing. */
+const INTRO_SWING = 0.62;
+/* The strap is drawn well above the hanger so it can run up behind the sticky
+   nav at any viewport height. The nav hides everything above its edge. */
+const RISER = 4000;
+
+/* The setup effect positions the pass before the first paint on the client,
+   so reload shows the swing from its entered position instead of flashing at
+   rest and then jumping sideways. */
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 type Node = { x: number; y: number; px: number; py: number };
 type Vec = { x: number; y: number };
@@ -61,20 +72,131 @@ const polyline = (points: Vec[]) => {
   return d;
 };
 
+/* Structural shapes instead of the app's Profile/Education types, so this
+   component stays portable (pass-kit/) and can still receive the live data. */
+export type PassProfile = {
+  name: string;
+  displayName?: string;
+  role?: string;
+  location?: string;
+  email?: string;
+  github?: string;
+  linkedin?: string;
+};
+
+export type PassEducation = {
+  institution?: string;
+  degree?: string;
+  period?: string;
+  location?: string;
+};
+
 export type PassProps = {
-  /* Prefix for the three image URLs. "" means /public root.
+  /* Prefix for the two image URLs. "" means /public root.
      Set to e.g. "/portfolio" if the site is served under a base path. */
   basePath?: string;
   /* Extra class on the stage wrapper, for host layout hooks. */
   className?: string;
+  /* Live profile data. Falls back to the card's built-in copy when absent. */
+  profile?: PassProfile;
+  /* First (or only) education entry, used for the UITS · CSE line. */
+  education?: PassEducation | null;
 };
 
-export function Pass({ basePath = "", className }: PassProps = {}) {
+const STOP_WORDS = new Set(["of", "and", "the", "in", "for", "at", "on", "&"]);
+
+/* "University of Information Technology & Sciences (UITS)" -> "UITS" */
+const acronym = (value: string) => {
+  const words = value
+    .replace(/&/g, " ")
+    .split(/\s+/)
+    .filter((word) => word && !STOP_WORDS.has(word.toLowerCase()));
+  const letters = words.map((word) => word[0]).join("");
+  return (letters.length >= 2 ? letters : value.replace(/\W/g, "")).toUpperCase();
+};
+
+const shortenInstitution = (institution?: string) => {
+  if (!institution) return "UITS";
+  const parenthetical = institution.match(/\(([^)]+)\)/);
+  return (parenthetical?.[1] ?? acronym(institution)).toUpperCase();
+};
+
+/* "Bachelor of Science in Computer Science & Engineering" -> "CSE" */
+const shortenDegree = (degree?: string) => {
+  if (!degree) return "CSE";
+  const field = degree.includes(" in ") ? degree.split(" in ").pop() ?? degree : degree;
+  return acronym(field);
+};
+
+/* "Shahriar Hossain Srabon" -> ["SHAHRIAR", "SRABON"] */
+const splitName = (name?: string) => {
+  const parts = (name ?? "Shahriar Hossain Srabon")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return [
+    (parts[0] ?? "Shahriar").toUpperCase(),
+    (parts[parts.length - 1] ?? "Srabon").toUpperCase(),
+  ];
+};
+
+/* "Full-Stack Developer (MERN)" -> { primary: "FULL-STACK",
+   secondary: "DEVELOPER · MERN" }. Splitting after the first word keeps the
+   two role lines short, like the reference card, at every card width. */
+const splitRole = (role?: string) => {
+  const value = (role ?? "Full-Stack Developer (MERN)")
+    .trim()
+    .replace(/\(([^)]+)\)/g, " · $1")
+    .replace(/\s+/g, " ");
+  const [first, ...rest] = value.split(" ");
+  return {
+    primary: (first ?? "Full-Stack").toUpperCase(),
+    secondary: rest.join(" ").toUpperCase(),
+  };
+};
+
+/* "Dhaka, Bangladesh" -> { city: "DHAKA", country: "BANGLADESH" } */
+const splitLocation = (location?: string) => {
+  const parts = (location ?? "Dhaka, Bangladesh")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return {
+    city: (parts[0] ?? "Dhaka").toUpperCase(),
+    country: (parts[parts.length - 1] ?? "Bangladesh").toUpperCase(),
+  };
+};
+
+const prettyLink = (url?: string) => {
+  if (!url) return "";
+  return url
+    .replace(/^https?:\/\/(www\.)?/, "")
+    .replace(/\/$/, "")
+    .replace(/^linkedin\.com\/in\/([^/]+).*$/, "linkedin.com/in/$1");
+};
+
+export function Pass({
+  basePath = "",
+  className,
+  profile,
+  education,
+}: PassProps = {}) {
+  const cardName = splitName(profile?.name);
+  const cardRole = splitRole(profile?.role);
+  const cardLocation = splitLocation(profile?.location);
+  const eduLine = `${shortenInstitution(education?.institution)} · ${shortenDegree(
+    education?.degree
+  )}`;
+  const legalName = profile?.name ?? "Shahriar Hossain Srabon";
+  const email = profile?.email ?? "srabon361@gmail.com";
+  const github = prettyLink(profile?.github) || "github.com/Srabon-bot";
+  const linkedin =
+    prettyLink(profile?.linkedin) || "linkedin.com/in/shahriar-hossain";
+  const availability = "Open to junior full-stack roles and internships";
   const stageRef = useRef<HTMLDivElement>(null);
   const hangerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const cardRef = useRef<HTMLButtonElement>(null);
-  const shadowRef = useRef<HTMLDivElement>(null);
   const bandRef = useRef<SVGPathElement>(null);
   const trimLeftRef = useRef<SVGPathElement>(null);
   const trimRightRef = useRef<SVGPathElement>(null);
@@ -82,7 +204,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
   const stitchRightRef = useRef<SVGPathElement>(null);
   const foldLeftRef = useRef<SVGPathElement>(null);
   const foldRightRef = useRef<SVGPathElement>(null);
-  const patchRef = useRef<SVGGElement>(null);
   const clipRef = useRef<SVGGElement>(null);
 
   const [flipped, setFlipped] = useState(false);
@@ -97,12 +218,11 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
     flippedRef.current = flipped;
   }, [flipped]);
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const stage = stageRef.current;
     const hanger = hangerRef.current;
     const svg = svgRef.current;
     const card = cardRef.current;
-    const shadow = shadowRef.current;
     const band = bandRef.current;
     const trimLeft = trimLeftRef.current;
     const trimRight = trimRightRef.current;
@@ -110,7 +230,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
     const stitchRight = stitchRightRef.current;
     const foldLeft = foldLeftRef.current;
     const foldRight = foldRightRef.current;
-    const patch = patchRef.current;
     const clip = clipRef.current;
 
     if (
@@ -118,7 +237,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
       !hanger ||
       !svg ||
       !card ||
-      !shadow ||
       !band ||
       !trimLeft ||
       !trimRight ||
@@ -126,7 +244,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
       !stitchRight ||
       !foldLeft ||
       !foldRight ||
-      !patch ||
       !clip
     ) {
       return;
@@ -142,22 +259,13 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
     let cardW = 250;
     let cardH = 400;
     let cardTop = 190;
-    let cardLeft = 25;
     let anchorX = 150;
     let restLen = 190;
     let halfW = 38;
-    let shadowW = 200;
-    let shadowH = 22;
-    let hangerLeft = 0;
 
     let points: Node[] = [];
     let theta = 0;
     let omega = 0;
-    let lift = 0;
-    let tiltX = 0;
-    let tiltY = 0;
-    let tiltVX = 0;
-    let tiltVY = 0;
     let drag: DragState | null = null;
     let visible = true;
     let running = false;
@@ -166,23 +274,16 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
     let raf = 0;
 
     const measure = () => {
-      const stageRect = stage.getBoundingClientRect();
       const hangerRect = hanger.getBoundingClientRect();
       width = hanger.clientWidth || hangerRect.width || 300;
       height = hanger.clientHeight || hangerRect.height || 620;
       cardW = card.offsetWidth || 250;
       cardH = card.offsetHeight || 400;
       cardTop = card.offsetTop || Math.round(height * 0.3);
-      cardLeft = card.offsetLeft || (width - cardW) / 2;
       anchorX = width / 2;
       restLen = Math.max(48, cardTop);
       halfW = cardW * 0.12;
-      shadowW = cardW;
-      shadowH = cardH;
-      hangerLeft = hangerRect.left - stageRect.left;
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-      shadow.style.width = `${shadowW.toFixed(1)}px`;
-      shadow.style.height = `${shadowH.toFixed(1)}px`;
     };
 
     const restRope = () => {
@@ -191,6 +292,19 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
         return { x: anchorX, y, px: anchorX, py: y };
       });
       theta = 0;
+      omega = 0;
+    };
+
+    /* Intro: hang the pass off to the right first, then let gravity carry it
+       back through the rest position with a real damped swing. */
+    const swingRope = (angle: number) => {
+      points = Array.from({ length: NODES }, (_, index) => {
+        const reach = (restLen * index) / (NODES - 1);
+        const x = anchorX + Math.sin(angle) * reach;
+        const y = Math.cos(angle) * reach;
+        return { x, y, px: x, py: y };
+      });
+      theta = clamp(angle * 0.2, -0.18, 0.18);
       omega = 0;
     };
 
@@ -223,7 +337,7 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
       const dir = strapDirection();
       const radius = Math.hypot(drag.lx, drag.ly);
       const reach = Math.hypot(drag.pointerX - anchorX, drag.pointerY) || 1;
-      let length = clamp(
+      const length = clamp(
         reach - radius,
         restLen * 0.3,
         restLen * (1 + MAX_STRAIN)
@@ -352,20 +466,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
       omega += (targetAngle - theta) * stiffness;
       omega *= drag ? 0.86 : 0.9;
       theta += omega;
-
-      /* Depth tilt: a corner pulled off the card leans toward the viewer. */
-      const targetTiltX = drag ? clamp(drag.travelY / 260, -1, 1) * 0.2 : 0;
-      const targetTiltY = drag ? clamp(-drag.travelX / 260, -1, 1) * 0.3 : 0;
-      tiltVX += (targetTiltX - tiltX) * (drag ? 0.16 : 0.07);
-      tiltVX *= 0.86;
-      tiltX += tiltVX;
-      tiltVY += (targetTiltY - tiltY) * (drag ? 0.16 : 0.07);
-      tiltVY *= 0.86;
-      tiltY += tiltVY;
-
-      const targetLift = drag ? 34 : 0;
-      lift += (targetLift - lift) * 0.14;
-
     };
 
     const sampleRope = () => {
@@ -382,6 +482,11 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
             y: catmull(p0.y, p1.y, p2.y, p3.y, t),
           });
         }
+      }
+      /* Straight run above the hook, hidden by the nav, that keeps the
+         lanyard visually threaded through the top bar. */
+      for (let k = 1; k <= 8; k += 1) {
+        samples.unshift({ x: anchorX, y: (-RISER * k) / 8 });
       }
       const end = points[NODES - 1];
       const prev = points[NODES - 2];
@@ -418,8 +523,10 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
 
         /* Across the strap the width direction is horizontal at the anchor
            and level with the card's top edge at the clip. The blend runs over
-           a fixed length so a short leash does not kink. */
-        const fromEnd = (1 - i / total) * span;
+           a fixed length so a short leash does not kink. Measure from the
+           actual clip so the extra riser above the hook does not dilute it. */
+        const tail = samples[total];
+        const fromEnd = Math.hypot(tail.x - samples[i].x, tail.y - samples[i].y);
         const e = smooth(clamp(1 - fromEnd / 96, 0, 1));
         const cx = 1 + (Math.cos(theta) - 1) * e;
         const cy = Math.sin(theta) * e;
@@ -483,19 +590,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
       foldLeft.setAttribute("d", polyline(foldLeftPts));
       foldRight.setAttribute("d", polyline(foldRightPts));
 
-      /* Woven label, at 42% down the strap. */
-      const labelIndex = Math.round(total * 0.42);
-      const anchor = samples[labelIndex];
-      const side = sides[labelIndex];
-      const angle = (Math.atan2(side.y, side.x) * 180) / Math.PI;
-      const scale = (halfW * 2) / 48;
-      patch.setAttribute(
-        "transform",
-        `translate(${anchor.x.toFixed(2)} ${anchor.y.toFixed(
-          2
-        )}) rotate(${angle.toFixed(2)}) scale(${scale.toFixed(3)}) translate(-16 -9)`
-      );
-
       /* Swivel clip at the hinge, turned with the card. */
       const end = points[NODES - 1];
       clip.setAttribute(
@@ -514,21 +608,12 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
       const dx = end.x - anchorX;
       const dy = end.y - restLen;
 
+      /* No translateZ or depth tilt here: pulling the pass must not scale or
+         warp it. The card is a rigid prop and keeps its exact size while it
+         swings. */
       card.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(
         2
-      )}px, ${lift.toFixed(2)}px) rotateX(${tiltX.toFixed(
-        4
-      )}rad) rotateY(${tiltY.toFixed(4)}rad) rotate(${theta.toFixed(4)}rad)`;
-
-      const pivotX = hangerLeft + cardLeft + cardW / 2 + dx;
-      const pivotY = cardTop + dy;
-      /* Card-shaped cast shadow, offset like the reference light. */
-      const shadowX = 16;
-      const shadowY = 24;
-      shadow.style.transform = `translate3d(${
-        (pivotX - shadowW / 2 + shadowX).toFixed(1)
-      }px, ${(pivotY - shadowH / 2 + shadowY).toFixed(1)}px, 0) rotate(${theta}rad)`;
-      shadow.style.opacity = String(clamp(0.16 - lift / 500, 0.05, 0.16));
+      )}px, 0) rotate(${theta.toFixed(4)}rad)`;
     };
 
     const render = () => {
@@ -549,12 +634,7 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
       return (
         motion < 0.05 &&
         Math.abs(theta) < 0.003 &&
-        Math.abs(omega) < 0.0008 &&
-        Math.abs(tiltX) < 0.001 &&
-        Math.abs(tiltY) < 0.001 &&
-        Math.abs(tiltVX) < 0.002 &&
-        Math.abs(tiltVY) < 0.002 &&
-        lift < 0.2
+        Math.abs(omega) < 0.0008
       );
     };
 
@@ -578,11 +658,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
 
       if (settled()) {
         restRope();
-        lift = 0;
-        tiltX = 0;
-        tiltY = 0;
-        tiltVX = 0;
-        tiltVY = 0;
         render();
         running = false;
         return;
@@ -620,12 +695,7 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (
-        reducedNow ||
-        event.button !== 0 ||
-        event.pointerType === "touch" ||
-        drag
-      ) {
+      if (reducedNow || event.button !== 0 || drag) {
         return;
       }
       const hinge = points[NODES - 1];
@@ -728,9 +798,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
         stop();
         drag = null;
         restRope();
-        lift = 0;
-        tiltX = 0;
-        tiltY = 0;
         render();
       } else {
         restRope();
@@ -768,14 +835,10 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
     if (reducedNow) {
       render();
     } else {
-      /* A small initial nudge instead of an angled start: the strap is born
-         straight and begins to sway on its own. */
-      points[NODES - 1].px -= 0.1;
-      points[NODES - 2].px -= 0.04;
+      /* First paint: the pass enters from the right and swings home. */
+      swingRope(INTRO_SWING);
       render();
     }
-
-
 
     card.addEventListener("pointerdown", onPointerDown);
     window.addEventListener("pointermove", onPointerMove);
@@ -827,128 +890,93 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
           <defs>
             <pattern
               id="pass-webbing"
-              width="256"
-              height="256"
+              width="7"
+              height="7"
               patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
             >
-              <image
-                href={`${basePath}/strap-grain.png`}
-                width="256"
-                height="256"
-                preserveAspectRatio="none"
+              <rect width="7" height="7" style={{ fill: "var(--pass-strap)" }} />
+              <path
+                d="M0 0V7"
+                fill="none"
+                style={{ stroke: "var(--pass-stitch)" }}
+                strokeWidth="1.4"
+                opacity="0.28"
+              />
+              <path
+                d="M3.5 0V7"
+                fill="none"
+                style={{ stroke: "var(--pass-fold)" }}
+                strokeWidth="1"
+                opacity="0.4"
               />
             </pattern>
-            <linearGradient
-              id="pass-topfade"
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="56"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0" stopColor="#000" />
-              <stop offset="0.42" stopColor="#000" />
-              <stop offset="1" stopColor="#fff" />
-            </linearGradient>
-            <mask
-              id="pass-topmask"
-              maskUnits="userSpaceOnUse"
-              x="-2400"
-              y="-2400"
-              width="5200"
-              height="5200"
-            >
-              <rect
-                x="-2400"
-                y="-2400"
-                width="5200"
-                height="5200"
-                fill="url(#pass-topfade)"
-              />
-            </mask>
             <linearGradient id="pass-metal" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#f4f3ed" />
-              <stop offset="0.3" stopColor="#b9b8ae" />
-              <stop offset="0.54" stopColor="#73726a" />
-              <stop offset="0.74" stopColor="#d9d8d0" />
-              <stop offset="1" stopColor="#8e8d84" />
+              <stop offset="0" style={{ stopColor: "var(--pass-band)" }} />
+              <stop offset="0.28" style={{ stopColor: "var(--color-surface-2)" }} />
+              <stop offset="0.54" style={{ stopColor: "var(--color-ink)" }} />
+              <stop offset="0.76" style={{ stopColor: "var(--color-surface-2)" }} />
+              <stop offset="1" style={{ stopColor: "var(--color-ink)" }} />
             </linearGradient>
           </defs>
 
-          <g mask="url(#pass-topmask)">
+          <g>
           <path
             ref={bandRef}
-            d="M96 0 H204 V163 H96 Z"
+            d="M120 -400 H180 V620 H120 Z"
             fill="url(#pass-webbing)"
           />
           <path
             ref={foldLeftRef}
-            d="M96 0 V163"
+            d="M120 -400 V620"
             fill="none"
-            stroke="#222a1a"
+            style={{ stroke: "var(--pass-fold)" }}
             strokeWidth="1.6"
-            opacity="0.35"
+            opacity="0.65"
           />
           <path
             ref={foldRightRef}
-            d="M204 0 V163"
+            d="M180 -400 V620"
             fill="none"
-            stroke="#222a1a"
+            style={{ stroke: "var(--pass-fold)" }}
             strokeWidth="1.6"
-            opacity="0.35"
+            opacity="0.65"
           />
           <path
             ref={trimLeftRef}
-            d="M96 0 V163"
+            d="M120 -400 V620"
             fill="none"
-            stroke="#e23e12"
+            style={{ stroke: "var(--pass-band)" }}
             strokeWidth="2"
-            opacity="0.9"
+            opacity="0.95"
           />
           <path
             ref={trimRightRef}
-            d="M204 0 V163"
+            d="M180 -400 V620"
             fill="none"
-            stroke="#e23e12"
+            style={{ stroke: "var(--pass-band)" }}
             strokeWidth="2"
-            opacity="0.9"
+            opacity="0.95"
           />
           <path
             ref={stitchLeftRef}
-            d="M104 0 V163"
+            d="M128 -400 V620"
             fill="none"
-            stroke="rgba(252,250,244,.3)"
+            style={{ stroke: "var(--pass-stitch)" }}
             strokeWidth="1"
             strokeDasharray="4 4"
           />
           <path
             ref={stitchRightRef}
-            d="M196 0 V163"
+            d="M172 -400 V620"
             fill="none"
-            stroke="rgba(252,250,244,.3)"
+            style={{ stroke: "var(--pass-stitch)" }}
             strokeWidth="1"
             strokeDasharray="4 4"
           />
           </g>
 
-          <g ref={patchRef} transform="translate(150 73) translate(-16 -9)">
-            <rect x="0" y="0" width="32" height="18" fill="#f2eee5" />
-            <rect x="0" y="0" width="32" height="3" fill="#e23e12" />
-            <text
-              x="16"
-              y="14"
-              textAnchor="middle"
-              fontFamily="ui-monospace, monospace"
-              fontSize="8"
-              fontWeight="700"
-              letterSpacing="1"
-              fill="#14120f"
-            >
-              SHS
-            </text>
-          </g>
-
-          <g ref={clipRef}>
+          <g ref={clipRef} transform="translate(150 240)">
             <rect
               x="-30"
               y="-19"
@@ -957,11 +985,11 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
               rx="4"
               fill="url(#pass-metal)"
             />
-            <rect x="-30" y="-19" width="60" height="4" fill="#3b3a34" opacity="0.32" />
-            <rect x="-30" y="-2" width="60" height="3" fill="#3b3a34" opacity="0.5" />
-            <rect x="-26" y="-12" width="52" height="2.6" rx="1.3" fill="#fff" opacity="0.55" />
-            <circle cx="-21" cy="-6" r="2.1" fill="#f4f3ed" opacity="0.8" />
-            <circle cx="21" cy="-6" r="2.1" fill="#f4f3ed" opacity="0.8" />
+            <rect x="-30" y="-19" width="60" height="4" style={{ fill: "var(--color-bg)" }} opacity="0.32" />
+            <rect x="-30" y="-2" width="60" height="3" style={{ fill: "var(--color-bg)" }} opacity="0.5" />
+            <rect x="-26" y="-12" width="52" height="2.6" rx="1.3" style={{ fill: "var(--pass-band)" }} opacity="0.65" />
+            <circle cx="-21" cy="-6" r="2.1" style={{ fill: "var(--pass-band)" }} opacity="0.9" />
+            <circle cx="21" cy="-6" r="2.1" style={{ fill: "var(--pass-band)" }} opacity="0.9" />
           </g>
         </svg>
 
@@ -971,93 +999,92 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
           type="button"
           onClick={handleFlip}
           aria-pressed={flipped}
-          aria-label="Srabon's field pass. Activate to flip between the portrait and contact details."
+          aria-label={`${legalName}'s field pass. Activate to flip between the portrait and contact details.`}
         >
           <span
             className="pass-flip"
             style={{ transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}
           >
             <span className="pass-face pass-front">
-              <span className="pass-frame" aria-hidden="true" />
-              <span className="pass-top">
-                <span className="pass-brand">
-                  <span className="pass-mark">SHS</span>
-                  <span className="pass-label">Field Pass</span>
-                </span>
-                <span>SHS–26–001</span>
-              </span>
+              <span className="pass-band" aria-hidden="true" />
 
               <span className="pass-photo">
-                {/* A plain <img> works because pass.css absolutely
-                    positions .pass-photo img. Swap in next/image or your
-                    framework's image component if you want optimisation. */}
                 <img
                   src={`${basePath}/srabon-pass.webp`}
-                  alt="Portrait of Shahriar Hossain Srabon"
+                  alt={`Portrait of ${legalName}`}
                   draggable={false}
-                  loading="eager"
-                  fetchPriority="high"
                 />
               </span>
 
-              <span className="pass-identity">
-                <span className="pass-name">Srabon</span>
-                <span className="pass-role">Full-stack engineer</span>
+              <span className="pass-copy">
+                <span className="pass-copy-main">
+                  <span className="pass-name">
+                    {cardName[0]}
+                    <br />
+                    {cardName[1]}
+                  </span>
+                  <span className="pass-role">
+                    <span>{cardRole.primary}</span>
+                    {cardRole.secondary && <span>{cardRole.secondary}</span>}
+                  </span>
+                  <span className="pass-rule" aria-hidden="true" />
+                </span>
+
+                <span className="pass-meta">
+                  <span>{eduLine}</span>
+                  <span>{cardLocation.country}</span>
+                </span>
               </span>
 
-              <span className="pass-rows">
-                <span className="pass-row">
-                  <span className="pass-key">Base</span>
-                  <span className="pass-val">Dhaka, Bangladesh</span>
-                </span>
-                <span className="pass-row">
-                  <span className="pass-key">Stack</span>
-                  <span className="pass-val">MERN · Next.js</span>
-                </span>
+              <span className="pass-foot">
+                <span className="pass-foot-rule" aria-hidden="true" />
+                <span className="pass-id">ID / 001</span>
+                <span className="pass-dots" aria-hidden="true" />
               </span>
             </span>
 
             <span className="pass-face pass-back">
               <span className="pass-back-inner">
-                <span className="pass-top">
-                  <span>Return To</span>
-                  <span>SHS–26–001</span>
+                <span className="pass-back-head">
+                  <span>Return to</span>
+                  <span className="pass-back-id">ID / 001</span>
                 </span>
 
-                <span className="pass-block">
-                  <span className="pass-back-label">If found</span>
-                  <span className="pass-email">srabon361@gmail.com</span>
-                  <span className="pass-phone">+880 1995-544201</span>
+                <span className="pass-back-block pass-back-contact">
+                  <span className="pass-email">{email}</span>
+                  <span className="pass-location">
+                    {cardLocation.city} · {cardLocation.country}
+                  </span>
                 </span>
 
-                <span className="pass-block">
+                <span className="pass-back-block">
                   <span className="pass-back-label">Dossier</span>
                   <span className="pass-dossier-grid">
                     <span className="pass-dossier-item pass-dossier-wide">
                       <span className="pass-dossier-key">Name</span>
-                      <span className="pass-dossier-val">
-                        Shahriar Hossain Srabon
-                      </span>
+                      <span className="pass-dossier-val">{legalName}</span>
                     </span>
                     <span className="pass-dossier-item">
                       <span className="pass-dossier-key">Education</span>
-                      <span className="pass-dossier-val">B.Sc. CSE — UITS</span>
-                      <span className="pass-dossier-sub">2023—2027 · CGPA 3.69</span>
+                      <span className="pass-dossier-val">{eduLine}</span>
+                      {education?.period && (
+                        <span className="pass-dossier-sub">
+                          {education.period}
+                        </span>
+                      )}
                     </span>
                     <span className="pass-dossier-item">
-                      <span className="pass-dossier-key">Languages</span>
+                      <span className="pass-dossier-key">Based</span>
                       <span className="pass-dossier-val">
-                        Bangla · English · Hindi
+                        {profile?.location ?? "Dhaka, Bangladesh"}
                       </span>
                     </span>
                   </span>
                 </span>
 
-                <span className="pass-block">
+                <span className="pass-back-block">
                   <span className="pass-back-label">Status</span>
-                  <span className="pass-status">
-                    Open to junior full-stack roles and internships
-                  </span>
+                  <span className="pass-status">{availability}</span>
                 </span>
 
                 <span className="pass-qr-row">
@@ -1071,14 +1098,13 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
                     />
                   </span>
                   <span className="pass-links">
-                    <span>github.com/Srabon-bot</span>
-                    <span>linkedin.com/in/shahriar-hossain</span>
-                    <span>Dhaka · Bangladesh</span>
+                    {github && <span>{github}</span>}
+                    {linkedin && <span>{linkedin}</span>}
                   </span>
                 </span>
 
                 <span className="pass-back-foot">
-                  <span>Property of SHS</span>
+                  <span>{legalName}</span>
                   <span>Dhaka · 2026</span>
                 </span>
               </span>
@@ -1087,7 +1113,6 @@ export function Pass({ basePath = "", className }: PassProps = {}) {
         </button>
       </div>
 
-      <div className="pass-shadow" ref={shadowRef} aria-hidden="true" />
       <p className="pass-hint">
         <i aria-hidden="true" />
         <span className="pass-hint-drag">
