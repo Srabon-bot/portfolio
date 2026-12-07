@@ -10,7 +10,7 @@ script.
 > minimal editorial type, live profile/education data, a theme-aware sage
 > band and a token-driven lanyard. `components/Pass.tsx` and
 > `styles/pass.css` in this folder mirror that current design, including
-> the nav-height lanyard riser, the right-side intro swing and the fixed-size
+> the nav-height lanyard riser, the right-side intro sweep and the fixed-size
 > (no translateZ/tilt) card with no cast shadow;
 > `Pass.plain.tsx` remains the legacy standalone variant. The notes below
 > describe the original field-pass snapshot where they differ (aspect
@@ -295,6 +295,9 @@ All simulation is in `Pass.tsx`; there is no animation library.
 | `DAMPING` | `0.995` | verlet velocity damping |
 | `ITERATIONS` | `10` | distance-constraint passes |
 | `STIFFNESS` | `0.9` | constraint correction factor |
+| `INTRO_MS` | `1300` | duration of the first-load sweep |
+| `NECK` | `30` | px of webbing held vertical below the nav edge |
+| `NECK_FADE` | `86` | px over which that vertical run bends away |
 
 ### Card vs. lanyard
 
@@ -314,8 +317,13 @@ All simulation is in `Pass.tsx`; there is no animation library.
 - Clamps: pointer 6 px inside the viewport; drag travel ±420 px; card angle
   ±0.78 rad.
 - No cast shadow plate: the faces draw only a hairline edge.
-- Intro: on first load the pass is placed to the right of the hook and swings
-  home as a damped pendulum (`INTRO_SWING`). Reduced motion skips it.
+- Intro: on first load the pass is placed to the right of the hook, roughly
+  level with its resting height, and reeled home on an eased arc while the
+  webbing stays hooked to the nav. Reduced motion skips it.
+- Strap neck: the webbing is held vertical for `NECK` px below the nav edge
+  and bends away over `NECK_FADE` px. The run is measured against the sticky
+  nav on load, resize and scroll, so the strap still leaves the bar straight
+  when the hero is scrolled or the card is pulled sideways.
 
 ### Flip
 
@@ -503,14 +511,15 @@ It checks:
 - card aspect ratio is 3/4 and **offsetWidth/offsetHeight do not change
   while dragged** (the rigid-body requirement)
 - transform contains rotation but **no `scale`**
+- the intro starts on the right of the hook and settles at rest
 - drag moves the card, release returns it to identity
 - click flips to the back and back to the front
 - `prefers-reduced-motion` starts at identity and still flips
 - prints the measured geometry for the record
 
-It uses the dev-only `window.__passDebug()` hook exposed by the Next
-component in development. If you run against a production build, the hook is
-absent and those two assertions are skipped gracefully.
+It uses the dev-only `window.__passDebug()` / `window.__passIntro()` hooks
+exposed by the Next component in development. If you run against a production
+build, the hooks are absent and those assertions are skipped gracefully.
 
 ### Manual sweep
 

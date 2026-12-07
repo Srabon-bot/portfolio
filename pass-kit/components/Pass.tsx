@@ -19,8 +19,18 @@ const GRAVITY = 2400;
 const DAMPING = 0.995;
 const ITERATIONS = 10;
 const STIFFNESS = 0.9;
-/* How far the pass is pulled to the right before the intro swing. */
-const INTRO_SWING = 0.62;
+/* Intro: the pass enters from the right, roughly level with where it will
+   hang, and is reeled home while the lanyard stays hooked to the nav. The
+   duration is long enough to read as a swing rather than a glitch. */
+const INTRO_MS = 1300;
+const INTRO_REACH = 0.28;
+const INTRO_MAX_REACH = 360;
+const INTRO_LIFT = 40;
+/* Length of straight webbing kept below the nav edge, and the distance over
+   which it is allowed to bend away. The bend starts lower than the bar, so
+   the strap always reads as hanging from it instead of kinking at the seam. */
+const NECK = 30;
+const NECK_FADE = 86;
 /* The strap is drawn well above the hanger so it can run up behind the sticky
    nav at any viewport height. The nav hides everything above its edge. */
 const RISER = 4000;
@@ -274,6 +284,27 @@ export function Pass({
     let accumulator = 0;
     let raf = 0;
 
+    /* Intro state. `introElapsed` advances with the simulation clock so a
+       backgrounded tab pauses the entrance instead of skipping it. */
+    let introActive = false;
+    let introElapsed = 0;
+    let introEase = 0;
+    let introFrom: Vec = { x: 0, y: 0 };
+    /* Hanger-local y of the sticky nav's bottom edge. The webbing is kept
+       vertical for a short run below this line, so it always reads as coming
+       out of the nav even when the hero is scrolled or the card is pulled. */
+    let navBottom = 0;
+    const navEl = document.querySelector("header.top-bar");
+    const refreshNavBottom = () => {
+      if (!navEl) {
+        navBottom = 0;
+        return;
+      }
+      navBottom =
+        navEl.getBoundingClientRect().bottom -
+        hanger.getBoundingClientRect().top;
+    };
+
     const measure = () => {
       const hangerRect = hanger.getBoundingClientRect();
       width = hanger.clientWidth || hangerRect.width || 300;
@@ -285,6 +316,7 @@ export function Pass({
       restLen = Math.max(48, cardTop);
       halfW = cardW * 0.12;
       svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+      refreshNavBottom();
     };
 
     const restRope = () => {
@@ -296,17 +328,38 @@ export function Pass({
       omega = 0;
     };
 
-    /* Intro: hang the pass off to the right first, then let gravity carry it
-       back through the rest position with a real damped swing. */
-    const swingRope = (angle: number) => {
+    /* Intro: place the pass out to the right, roughly level with its resting
+       height, then reel it home along an arc. The lanyard stays hooked to the
+       nav the whole way, so the entrance follows the strap instead of the card
+       sliding in on its own. */
+    const seedIntro = () => {
+      const viewport = window.innerWidth || width;
+      const reach = clamp(viewport * INTRO_REACH, 180, INTRO_MAX_REACH);
+      introFrom = {
+        x: anchorX + reach,
+        y: Math.max(restLen * 0.5, restLen - INTRO_LIFT),
+      };
+      const dx = introFrom.x - anchorX;
+      const dy = introFrom.y;
+      const neckEnd = Math.min(dy - 1, Math.max(0, navBottom) + NECK);
+      const bend = Math.max(1, dy - neckEnd);
       points = Array.from({ length: NODES }, (_, index) => {
-        const reach = (restLen * index) / (NODES - 1);
-        const x = anchorX + Math.sin(angle) * reach;
-        const y = Math.cos(angle) * reach;
+        const t = index / (NODES - 1);
+        const y = dy * t;
+        /* Leave the hook (and the nav edge) vertically, then ease out. */
+        const x =
+          anchorX + dx * Math.pow(clamp((y - neckEnd) / bend, 0, 1), 2.2);
         return { x, y, px: x, py: y };
       });
-      theta = clamp(angle * 0.2, -0.18, 0.18);
+      theta = clamp(
+        -Math.atan2(dx, Math.max(1, dy)) * 0.14,
+        -0.22,
+        0.22
+      );
       omega = 0;
+      introActive = true;
+      introElapsed = 0;
+      introEase = 0;
     };
 
     const grabPoint = (): Vec => {
@@ -353,6 +406,19 @@ export function Pass({
     const step = (dt: number) => {
       const gravity = GRAVITY * dt * dt;
 
+      if (introActive) {
+        introElapsed += dt;
+        const p = clamp(introElapsed / (INTRO_MS / 1000), 0, 1);
+        /* Accelerate into the sweep and ease into the rest spot. The quad
+           curve moves sooner than a cubic, so the entrance does not sit
+           still for the first quarter second. */
+        introEase =
+          p < 0.5
+            ? 2 * p * p
+            : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        if (p >= 1) introActive = false;
+      }
+
       for (let i = 1; i < NODES; i += 1) {
         const point = points[i];
         const vx = (point.x - point.px) * DAMPING;
@@ -367,7 +433,17 @@ export function Pass({
 
       const end = points[NODES - 1];
 
-      if (drag) {
+      if (introActive) {
+        /* Drive the clip along the entrance arc. The previous driven point
+           becomes its velocity so the handoff to the spring is smooth. */
+        const prevX = end.x;
+        const prevY = end.y;
+        const sag = Math.sin(Math.PI * introEase) * 14;
+        end.x = anchorX + (introFrom.x - anchorX) * (1 - introEase);
+        end.y = introFrom.y + (restLen - introFrom.y) * introEase + sag;
+        end.px = prevX;
+        end.py = prevY;
+      } else if (drag) {
         const target = hingeTarget();
         end.x += (target.x - end.x) * 0.6;
         end.y += (target.y - end.y) * 0.6;
@@ -436,6 +512,45 @@ export function Pass({
           a.y += (dy * correction * wa) / ws;
           b.x -= (dx * correction * wb) / ws;
           b.y -= (dy * correction * wb) / ws;
+        }
+      }
+
+      /* While the pass is entering, lay the webbing on a clean curve instead
+         of letting the solver bunch it at the hook. The curve leaves the nav
+         vertically and eases out to the clip, so the first paint and every
+         frame of the entrance read as one continuous strap. */
+      if (introActive) {
+        const reachX = end.x - anchorX;
+        const neckEnd = Math.min(end.y - 1, Math.max(0, navBottom) + NECK);
+        const bend = Math.max(1, end.y - neckEnd);
+        for (let i = 0; i < NODES; i += 1) {
+          const t = i / (NODES - 1);
+          const y = end.y * t;
+          const x =
+            anchorX +
+            reachX * Math.pow(clamp((y - neckEnd) / bend, 0, 1), 2.2);
+          points[i].x = x;
+          points[i].y = y;
+          points[i].px = x;
+          points[i].py = y;
+        }
+      } else {
+        /* Keep the webbing rising straight out of the nav. The run starts at
+           the visible nav edge, not at the hanger's hook, so scrolling the
+           hero under the sticky bar cannot expose an angled kink. The pull
+           fades to nothing over a span rather than at one node, so the strap
+           curves away from the bar instead of cornering. */
+        const navEdge = Math.max(0, navBottom);
+        const neckStart = Math.min(end.y * 0.7, navEdge + NECK);
+        const neckEnd = Math.min(end.y - 1, neckStart + NECK_FADE);
+        for (let i = 1; i < NODES - 1; i += 1) {
+          const point = points[i];
+          if (point.y >= neckEnd) break;
+          const pull = smooth(
+            clamp((neckEnd - point.y) / (neckEnd - neckStart), 0, 1)
+          );
+          point.x += (anchorX - point.x) * pull;
+          point.px = point.x;
         }
       }
 
@@ -623,7 +738,7 @@ export function Pass({
     };
 
     const settled = () => {
-      if (drag) return false;
+      if (drag || introActive) return false;
       let motion = 0;
       for (const point of points) {
         motion = Math.max(
@@ -699,6 +814,7 @@ export function Pass({
       if (reducedNow || event.button !== 0 || drag) {
         return;
       }
+      introActive = false;
       const hinge = points[NODES - 1];
       const pointer = pointerToLocal(event);
       const wx = pointer.x - hinge.x;
@@ -798,6 +914,7 @@ export function Pass({
       if (reducedNow) {
         stop();
         drag = null;
+        introActive = false;
         restRope();
         render();
       } else {
@@ -817,6 +934,10 @@ export function Pass({
       { threshold: 0.04 }
     );
 
+    /* The nav is sticky, so its edge moves relative to the hanger while the
+       page scrolls. Keep the measured edge current for the next drag frame. */
+    const onScroll = () => refreshNavBottom();
+
     const resizeObserver = new ResizeObserver(() => {
       const previous = restLen;
       measure();
@@ -826,6 +947,7 @@ export function Pass({
         return;
       }
       restRope();
+      introActive = false;
       if (!reducedNow) points[NODES - 1].px -= 0.12;
       render();
     });
@@ -836,12 +958,16 @@ export function Pass({
     if (reducedNow) {
       render();
     } else {
-      /* First paint: the pass enters from the right and swings home. */
-      swingRope(INTRO_SWING);
+      /* First paint: the pass enters from the right and is reeled home. */
+      seedIntro();
       render();
     }
 
     if (process.env.NODE_ENV === "development") {
+      (window as unknown as { __passIntro?: () => void }).__passIntro = () => {
+        seedIntro();
+        start();
+      };
       (window as unknown as { __passDebug?: () => unknown }).__passDebug = () => {
         const end = points[NODES - 1];
         return {
@@ -863,6 +989,9 @@ export function Pass({
           hinge: { x: end.x, y: end.y },
           restHinge: { x: anchorX, y: restLen },
           strainCap: MAX_STRAIN,
+          introActive,
+          introEase,
+          introElapsed,
         };
       };
     }
@@ -874,6 +1003,7 @@ export function Pass({
     motionQuery.addEventListener("change", onMotionChange);
     observer.observe(stage);
     resizeObserver.observe(hanger);
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     if (!reducedNow) start();
 
@@ -888,9 +1018,11 @@ export function Pass({
       motionQuery.removeEventListener("change", onMotionChange);
       observer.disconnect();
       resizeObserver.disconnect();
+      window.removeEventListener("scroll", onScroll);
       if (suppressTimer.current) window.clearTimeout(suppressTimer.current);
       if (process.env.NODE_ENV === "development") {
         delete (window as unknown as { __passDebug?: unknown }).__passDebug;
+        delete (window as unknown as { __passIntro?: unknown }).__passIntro;
       }
     };
   }, []);

@@ -61,6 +61,40 @@ check("card aspect ≈ 3/4", Math.abs(aspect - 3 / 4) < 0.02, {
 });
 check("no horizontal overflow", rest.overflowX <= 1, rest.overflowX);
 
+/* intro sweep: seeded to the right, then reeled home to the rest hinge */
+const introStart = await page.evaluate(() => {
+  if (typeof window.__passIntro !== "function") return null;
+  window.__passIntro();
+  const d = window.__passDebug();
+  return {
+    active: d.introActive,
+    hingeX: d.hinge.x,
+    anchorX: d.anchorX,
+  };
+});
+if (introStart) {
+  check(
+    "intro starts to the right",
+    introStart.active && introStart.hingeX > introStart.anchorX + 100,
+    introStart
+  );
+  await page.waitForTimeout(1600);
+  const introEnd = await page.evaluate(readCard);
+  check(
+    "intro settles at rest",
+    Boolean(introEnd.debug) &&
+      Math.abs(introEnd.debug.span - introEnd.debug.restLen) < 2 &&
+      Math.abs(introEnd.debug.theta) < 0.01,
+    introEnd.debug
+      ? {
+          span: +introEnd.debug.span.toFixed(2),
+          restLen: introEnd.debug.restLen,
+          theta: +introEnd.debug.theta.toFixed(4),
+        }
+      : introEnd.transform
+  );
+}
+
 /* drag far enough to exercise the elastic lanyard */
 const box = await card.boundingBox();
 const cx = box.x + box.width / 2;
