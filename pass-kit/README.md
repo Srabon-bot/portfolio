@@ -10,7 +10,7 @@ script.
 > minimal editorial type, live profile/education data, a theme-aware sage
 > band and a token-driven lanyard. `components/Pass.tsx` and
 > `styles/pass.css` in this folder mirror that current design, including
-> the nav-height lanyard riser, the right-side intro sweep and the fixed-size
+> the nav-anchored lanyard, the right-side intro sweep and the fixed-size
 > (no translateZ/tilt) card with no cast shadow;
 > `Pass.plain.tsx` remains the legacy standalone variant. The notes below
 > describe the original field-pass snapshot where they differ (aspect
@@ -266,7 +266,7 @@ no transform / filter / perspective on ancestors (perspective belongs on .pass-h
 | `.pass-card` | `aspect-ratio: 3/4; width: 84.5%; transform-origin: 50% 0` | rigid body; top-centre hinge |
 | `.pass-flip` | `transform-style: preserve-3d; transition: transform 700ms …` | front/back faces |
 | `.pass-face` | `container-type: inline-size` | all internal sizing uses `cqw` |
-| `.pass-strap` | absolute, `overflow: visible` | lanyard ribbon; a riser above the hook runs behind the sticky nav |
+| `.pass-strap` | absolute, `overflow: visible` | lanyard ribbon; pinned and clipped at the sticky nav's bottom edge |
 
 Responsive:
 
@@ -290,14 +290,13 @@ All simulation is in `Pass.tsx`; there is no animation library.
 | `NODES` | 17 | rope nodes (16 segments) |
 | `SUBDIV` | 4 | Catmull-Rom samples per segment |
 | `STEP` | `1/120` | fixed physics step (120 Hz) |
-| `MAX_STRAIN` | `8` | drag reach = `restLen × (1 + MAX_STRAIN)` |
+| `MAX_STRAIN` | `8` | drag reach = `free × (1 + MAX_STRAIN)` |
 | `GRAVITY` | `2400` | px/s² on interior nodes |
 | `DAMPING` | `0.995` | verlet velocity damping |
 | `ITERATIONS` | `10` | distance-constraint passes |
 | `STIFFNESS` | `0.9` | constraint correction factor |
 | `INTRO_MS` | `1300` | duration of the first-load sweep |
-| `NECK` | `30` | px of webbing held vertical below the nav edge |
-| `NECK_FADE` | `86` | px over which that vertical run bends away |
+| `RISER` | `4000` | upper bound for the nav edge above the hero (clip bounds) |
 
 ### Card vs. lanyard
 
@@ -306,24 +305,27 @@ All simulation is in `Pass.tsx`; there is no animation library.
   It keeps its exact rendered size while moving. `aspect-ratio: 3/4` and
   `overflow: hidden` on the faces guarantee it cannot be pulled apart.
 - **The lanyard is elastic.** On a big pull the hinge target is clamped to
-  `restLen × 9`, which lets the ribbon stretch and the card reach the window
-  edges. The card stays rigid; only the strap takes the strain.
+  `free × 9` (where `free = restLen − anchorY`), which lets the ribbon stretch
+  and the card reach the window edges. The card stays rigid; only the strap
+  takes the strain.
 - Drag target ≈ `reach − grabRadius`; the grab point stays under the cursor,
   so the pass swings from its clip instead of sliding.
 - Velocity is **not** banked on pointer-up (the old bug that fired the card
   across the screen).
-- Release: damped spring back to the hook, then the physics loop idles
+- Release: damped spring back under the bar, then the physics loop idles
   (`settled()` guard + `requestAnimationFrame` stop).
 - Clamps: pointer 6 px inside the viewport; drag travel ±420 px; card angle
   ±0.78 rad.
 - No cast shadow plate: the faces draw only a hairline edge.
-- Intro: on first load the pass is placed to the right of the hook, roughly
-  level with its resting height, and reeled home on an eased arc while the
-  webbing stays hooked to the nav. Reduced motion skips it.
-- Strap neck: the webbing is held vertical for `NECK` px below the nav edge
-  and bends away over `NECK_FADE` px. The run is measured against the sticky
-  nav on load, resize and scroll, so the strap still leaves the bar straight
-  when the hero is scrolled or the card is pulled sideways.
+- Intro: on first load the pass is placed to the right of the nav anchor,
+  roughly level with its resting height, and reeled home on an eased arc while
+  the webbing stays hooked to the nav. Reduced motion skips it.
+- Strap pivot: the rope is pinned at the sticky nav's bottom edge, not at the
+  hanger. The nav edge is re-measured on load, resize and scroll, so the strap
+  pivots from the same place the bar meets it. A short generated rise continues
+  the ribbon above the pivot; an SVG clip at the nav edge cuts it horizontally,
+  so the strap reads as one continuous piece starting at the bar and the
+  ribbon's end cap is never visible.
 
 ### Flip
 
@@ -484,9 +486,10 @@ Read these before "fixing" the layout.
 10. **`next/image` with `fill`** injects `position:absolute; inset:0`. The
     plain variant relies on the kit's `.pass-photo img` rule instead — keep
     that rule if you rewrite the CSS.
-11. **The strap riser runs above the hanger.** `.pass-strap` needs
-    `overflow: visible`, and the sticky nav must sit above the pass so it can
-    hide the part of the ribbon above its edge.
+11. **The strap is pinned and clipped at the nav.** `.pass-strap` needs
+    `overflow: visible` for the short rise above the hanger, and the sticky nav
+    must sit above the pass. The SVG clip at the nav's bottom edge gives the
+    ribbon a clean horizontal start instead of showing its end cap.
 12. **Reduced motion must still flip.** The JS turns off simulation but the
     button click must keep working; only the CSS transition is removed.
 
@@ -511,7 +514,7 @@ It checks:
 - card aspect ratio is 3/4 and **offsetWidth/offsetHeight do not change
   while dragged** (the rigid-body requirement)
 - transform contains rotation but **no `scale`**
-- the intro starts on the right of the hook and settles at rest
+- the intro starts on the right of the nav anchor and settles at rest
 - drag moves the card, release returns it to identity
 - click flips to the back and back to the front
 - `prefers-reduced-motion` starts at identity and still flips

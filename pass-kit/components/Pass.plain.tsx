@@ -7,9 +7,14 @@ const clamp = (value: number, min: number, max: number) =>
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
+const cubic = (a: number, b: number, c: number, d: number, t: number) => {
+  const u = 1 - t;
+  return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+};
+
 /* The strap is a 16-segment rope simulated at 120 Hz, the same shape as a
-   real lanyard: pinned above the fold, a little slack, and enough give to
-   stretch when someone pulls the pass off the hook. */
+   real lanyard: pinned at the nav, a little slack, and enough give to stretch
+   when someone pulls the pass off the bar. */
 const NODES = 17;
 const SUBDIV = 4;
 const STEP = 1 / 120;
@@ -25,13 +30,8 @@ const INTRO_MS = 1300;
 const INTRO_REACH = 0.28;
 const INTRO_MAX_REACH = 360;
 const INTRO_LIFT = 40;
-/* Length of straight webbing kept below the nav edge, and the distance over
-   which it is allowed to bend away. The bend starts lower than the bar, so
-   the strap always reads as hanging from it instead of kinking at the seam. */
-const NECK = 30;
-const NECK_FADE = 86;
-/* The strap is drawn well above the hanger so it can run up behind the sticky
-   nav at any viewport height. The nav hides everything above its edge. */
+/* Upper bound for how far above the hero the nav edge can sit (the hero is
+   shorter than this on every supported viewport). */
 const RISER = 4000;
 
 /* The setup effect positions the pass before the first paint on the client,
@@ -215,6 +215,7 @@ export function Pass({
   const foldLeftRef = useRef<SVGPathElement>(null);
   const foldRightRef = useRef<SVGPathElement>(null);
   const clipRef = useRef<SVGGElement>(null);
+  const navClipRef = useRef<SVGRectElement>(null);
 
   const [flipped, setFlipped] = useState(false);
   const [reduced, setReduced] = useState(false);
@@ -241,6 +242,7 @@ export function Pass({
     const foldLeft = foldLeftRef.current;
     const foldRight = foldRightRef.current;
     const clip = clipRef.current;
+    const navClip = navClipRef.current;
 
     if (
       !stage ||
@@ -254,7 +256,8 @@ export function Pass({
       !stitchRight ||
       !foldLeft ||
       !foldRight ||
-      !clip
+      !clip ||
+      !navClip
     ) {
       return;
     }
@@ -289,9 +292,9 @@ export function Pass({
     let introElapsed = 0;
     let introEase = 0;
     let introFrom: Vec = { x: 0, y: 0 };
-    /* Hanger-local y of the sticky nav's bottom edge. The webbing is kept
-       vertical for a short run below this line, so it always reads as coming
-       out of the nav even when the hero is scrolled or the card is pulled. */
+    /* Hanger-local y of the sticky nav's bottom edge. The lanyard is pinned
+       there, so the strap starts at the visible bar rather than at an
+       invisible point inside the hero. */
     let navBottom = 0;
     const navEl = document.querySelector("header.top-bar");
     const refreshNavBottom = () => {
@@ -302,7 +305,17 @@ export function Pass({
       navBottom =
         navEl.getBoundingClientRect().bottom -
         hanger.getBoundingClientRect().top;
+      /* The webbing is clipped at the bar, so it always emerges from a clean
+         horizontal edge instead of showing the ribbon's end cap. */
+      const y = clamp(navBottom, -RISER, restLen - 40);
+      navClip.setAttribute("x", String(-RISER));
+      navClip.setAttribute("y", String(y));
+      navClip.setAttribute("width", String(width + RISER * 2));
+      navClip.setAttribute("height", String(height + RISER * 2));
     };
+    /* Keep at least a short leash even when the hero has scrolled so far that
+       the bar sits on top of the card. */
+    const anchorY = () => clamp(navBottom, -RISER, restLen - 40);
 
     const measure = () => {
       const hangerRect = hanger.getBoundingClientRect();
@@ -319,8 +332,9 @@ export function Pass({
     };
 
     const restRope = () => {
+      const ay = anchorY();
       points = Array.from({ length: NODES }, (_, index) => {
-        const y = (restLen * index) / (NODES - 1);
+        const y = ay + ((restLen - ay) * index) / (NODES - 1);
         return { x: anchorX, y, px: anchorX, py: y };
       });
       theta = 0;
@@ -332,22 +346,20 @@ export function Pass({
        nav the whole way, so the entrance follows the strap instead of the card
        sliding in on its own. */
     const seedIntro = () => {
+      const ay = anchorY();
       const viewport = window.innerWidth || width;
       const reach = clamp(viewport * INTRO_REACH, 180, INTRO_MAX_REACH);
       introFrom = {
         x: anchorX + reach,
-        y: Math.max(restLen * 0.5, restLen - INTRO_LIFT),
+        y: Math.max(ay + 60, restLen - INTRO_LIFT),
       };
       const dx = introFrom.x - anchorX;
-      const dy = introFrom.y;
-      const neckEnd = Math.min(dy - 1, Math.max(0, navBottom) + NECK);
-      const bend = Math.max(1, dy - neckEnd);
+      const dy = introFrom.y - ay;
       points = Array.from({ length: NODES }, (_, index) => {
         const t = index / (NODES - 1);
-        const y = dy * t;
-        /* Leave the hook (and the nav edge) vertically, then ease out. */
-        const x =
-          anchorX + dx * Math.pow(clamp((y - neckEnd) / bend, 0, 1), 2.2);
+        const y = ay + dy * t;
+        /* Leave the pinned end vertically, then ease out to the clip. */
+        const x = anchorX + dx * Math.pow(t, 2.2);
         return { x, y, px: x, py: y };
       });
       theta = clamp(
@@ -369,12 +381,13 @@ export function Pass({
       };
     };
 
-    /* The strap runs from the hook to the clip; the clip sits one grab-radius
+    /* The strap runs from the nav anchor to the clip; the clip sits one grab-radius
        back from the pointer. That keeps the grabbed point under the cursor
        and makes the pass swing from its clip instead of sliding. */
     const strapDirection = (): Vec => {
+      const ay = anchorY();
       let dx = drag ? drag.pointerX - anchorX : 0;
-      let dy = drag ? drag.pointerY : restLen;
+      let dy = drag ? drag.pointerY - ay : restLen - ay;
       const length = Math.hypot(dx, dy) || 1;
       dx /= length;
       dy /= length;
@@ -387,23 +400,35 @@ export function Pass({
 
     const hingeTarget = (): Vec => {
       if (!drag) return { x: anchorX, y: restLen };
+      const ay = anchorY();
       const dir = strapDirection();
       const radius = Math.hypot(drag.lx, drag.ly);
-      const reach = Math.hypot(drag.pointerX - anchorX, drag.pointerY) || 1;
+      const reach = Math.hypot(drag.pointerX - anchorX, drag.pointerY - ay) || 1;
+      const free = Math.max(40, restLen - ay);
       const length = clamp(
         reach - radius,
-        restLen * 0.3,
-        restLen * (1 + MAX_STRAIN)
+        free * 0.3,
+        free * (1 + MAX_STRAIN)
       );
 
       return {
         x: anchorX + dir.x * length,
-        y: Math.max(4, dir.y * length),
+        /* Keep the clip below the lanyard's pivot so the strap always leaves
+           the nav downward instead of doubling back over the bar. */
+        y: Math.max(ay + 24, ay + dir.y * length),
       };
     };
 
     const step = (dt: number) => {
       const gravity = GRAVITY * dt * dt;
+      const ay = anchorY();
+
+      /* The rope is pinned to the nav, not to the hero, so the pivot keeps
+         its place at the bar when the page scrolls. */
+      points[0].x = anchorX;
+      points[0].y = ay;
+      points[0].px = anchorX;
+      points[0].py = ay;
 
       if (introActive) {
         introElapsed += dt;
@@ -452,7 +477,7 @@ export function Pass({
         end.py = end.y;
       } else {
         /* The strap is elastic: pull it past its resting length and it draws
-           the clip back to the hook, with a little overshoot. A damped spring
+           the clip back under the bar, with a little overshoot. A damped spring
            keeps the rebound from feeding itself. */
         const velX = end.x - end.px;
         const velY = end.y - end.py;
@@ -464,9 +489,9 @@ export function Pass({
         }
       }
 
-      /* The ribbon is as long as the clip is from the hook, so pulling the
+      /* The ribbon is as long as the clip is from the nav anchor, so pulling the
          pass visibly stretches the strap instead of sliding it. */
-      const span = Math.hypot(end.x - anchorX, end.y);
+      const span = Math.hypot(end.x - anchorX, end.y - ay);
       const segLen = Math.max(24, span) / (NODES - 1);
 
       /* The anchor and the clip are driven points; the rope between them
@@ -515,41 +540,20 @@ export function Pass({
       }
 
       /* While the pass is entering, lay the webbing on a clean curve instead
-         of letting the solver bunch it at the hook. The curve leaves the nav
-         vertically and eases out to the clip, so the first paint and every
-         frame of the entrance read as one continuous strap. */
+         of letting the solver bunch it at the pivot. The curve leaves the nav
+         vertically and eases out to the clip, so every frame of the entrance
+         reads as one continuous strap. */
       if (introActive) {
         const reachX = end.x - anchorX;
-        const neckEnd = Math.min(end.y - 1, Math.max(0, navBottom) + NECK);
-        const bend = Math.max(1, end.y - neckEnd);
+        const drop = end.y - ay;
         for (let i = 0; i < NODES; i += 1) {
           const t = i / (NODES - 1);
-          const y = end.y * t;
-          const x =
-            anchorX +
-            reachX * Math.pow(clamp((y - neckEnd) / bend, 0, 1), 2.2);
+          const y = ay + drop * t;
+          const x = anchorX + reachX * Math.pow(t, 2.2);
           points[i].x = x;
           points[i].y = y;
           points[i].px = x;
           points[i].py = y;
-        }
-      } else {
-        /* Keep the webbing rising straight out of the nav. The run starts at
-           the visible nav edge, not at the hanger's hook, so scrolling the
-           hero under the sticky bar cannot expose an angled kink. The pull
-           fades to nothing over a span rather than at one node, so the strap
-           curves away from the bar instead of cornering. */
-        const navEdge = Math.max(0, navBottom);
-        const neckStart = Math.min(end.y * 0.7, navEdge + NECK);
-        const neckEnd = Math.min(end.y - 1, neckStart + NECK_FADE);
-        for (let i = 1; i < NODES - 1; i += 1) {
-          const point = points[i];
-          if (point.y >= neckEnd) break;
-          const pull = smooth(
-            clamp((neckEnd - point.y) / (neckEnd - neckStart), 0, 1)
-          );
-          point.x += (anchorX - point.x) * pull;
-          point.px = point.x;
         }
       }
 
@@ -585,6 +589,30 @@ export function Pass({
 
     const sampleRope = () => {
       const samples: Vec[] = [];
+
+      /* Continue the ribbon a short way above the pivot along the strap's own
+         tangent, then turn it upright. The extra length sits behind the nav
+         (and under the clip) so the visible top is cut by the bar instead of
+         showing the ribbon's end cap. */
+      const anchor = points[0];
+      const next = points[1];
+      const alen = Math.hypot(anchor.x - next.x, anchor.y - next.y) || 1;
+      const ux = (anchor.x - next.x) / alen;
+      const uy = (anchor.y - next.y) / alen;
+      const ext = 120;
+      const tip = { x: anchor.x, y: anchor.y - ext };
+      const c1 = { x: anchor.x + ux * ext * 0.35, y: anchor.y + uy * ext * 0.35 };
+      const c2 = { x: anchor.x, y: anchor.y - ext * 0.72 };
+      const above: Vec[] = [];
+      for (let k = 1; k <= 8; k += 1) {
+        const t = k / 8;
+        above.push({
+          x: cubic(anchor.x, c1.x, c2.x, tip.x, t),
+          y: cubic(anchor.y, c1.y, c2.y, tip.y, t),
+        });
+      }
+      samples.push(...above.reverse());
+
       for (let i = 0; i < NODES - 1; i += 1) {
         const p0 = points[Math.max(0, i - 1)];
         const p1 = points[i];
@@ -597,11 +625,6 @@ export function Pass({
             y: catmull(p0.y, p1.y, p2.y, p3.y, t),
           });
         }
-      }
-      /* Straight run above the hook, hidden by the nav, that keeps the
-         lanyard visually threaded through the top bar. */
-      for (let k = 1; k <= 8; k += 1) {
-        samples.unshift({ x: anchorX, y: (-RISER * k) / 8 });
       }
       const end = points[NODES - 1];
       const prev = points[NODES - 2];
@@ -620,12 +643,14 @@ export function Pass({
       const right: Vec[] = [];
       const sides: Vec[] = [];
       const total = samples.length - 1;
+      const ay = anchorY();
+      const free = Math.max(40, restLen - ay);
       const span = Math.hypot(
         points[NODES - 1].x - anchorX,
-        points[NODES - 1].y
+        points[NODES - 1].y - ay
       );
       const squash =
-        1 - Math.min(0.18, Math.max(0, span / restLen - 1) * 0.16);
+        1 - Math.min(0.18, Math.max(0, span / free - 1) * 0.16);
 
       for (let i = 0; i <= total; i += 1) {
         const a = samples[Math.max(0, i - 1)];
@@ -639,7 +664,7 @@ export function Pass({
         /* Across the strap the width direction is horizontal at the anchor
            and level with the card's top edge at the clip. The blend runs over
            a fixed length so a short leash does not kink. Measure from the
-           actual clip so the extra riser above the hook does not dilute it. */
+           actual clip so the rise above the nav does not dilute it. */
         const tail = samples[total];
         const fromEnd = Math.hypot(tail.x - samples[i].x, tail.y - samples[i].y);
         const e = smooth(clamp(1 - fromEnd / 96, 0, 1));
@@ -1042,9 +1067,18 @@ export function Pass({
               <stop offset="0.76" style={{ stopColor: "var(--color-surface-2)" }} />
               <stop offset="1" style={{ stopColor: "var(--color-ink)" }} />
             </linearGradient>
+            <clipPath id="pass-nav-clip" clipPathUnits="userSpaceOnUse">
+              <rect
+                ref={navClipRef}
+                x="-4000"
+                y="0"
+                width="8400"
+                height="9000"
+              />
+            </clipPath>
           </defs>
 
-          <g>
+          <g clipPath="url(#pass-nav-clip)">
           <path
             ref={bandRef}
             d="M120 -400 H180 V620 H120 Z"

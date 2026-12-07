@@ -83,12 +83,15 @@ if (introStart) {
   check(
     "intro settles at rest",
     Boolean(introEnd.debug) &&
-      Math.abs(introEnd.debug.span - introEnd.debug.restLen) < 2 &&
+      Math.abs(
+        introEnd.debug.span -
+          (introEnd.debug.restSpan ?? introEnd.debug.restLen)
+      ) < 2 &&
       Math.abs(introEnd.debug.theta) < 0.01,
     introEnd.debug
       ? {
           span: +introEnd.debug.span.toFixed(2),
-          restLen: introEnd.debug.restLen,
+          restSpan: +(introEnd.debug.restSpan ?? introEnd.debug.restLen).toFixed(2),
           theta: +introEnd.debug.theta.toFixed(4),
         }
       : introEnd.transform
@@ -135,11 +138,13 @@ check("card size after release", after.w === rest.w && after.h === rest.h, {
 if (after.debug) {
   check(
     "release returns to identity",
-    Math.abs(after.debug.span - after.debug.restLen) < 2 &&
+    Math.abs(
+      after.debug.span - (after.debug.restSpan ?? after.debug.restLen)
+    ) < 2 &&
       Math.abs(after.debug.theta) < 0.01,
     {
       span: +after.debug.span.toFixed(2),
-      restLen: after.debug.restLen,
+      restSpan: +(after.debug.restSpan ?? after.debug.restLen).toFixed(2),
       theta: +after.debug.theta.toFixed(4),
     }
   );
