@@ -17,7 +17,6 @@ const ProfileSchema = new Schema<ProfileDocument>(
     github: { type: String, required: true },
     twitter: { type: String },
     telegram: { type: String },
-    instagram: { type: String },
     aboutParagraphs: [{ type: String }],
     currently: {
       building: { type: String, default: "" },

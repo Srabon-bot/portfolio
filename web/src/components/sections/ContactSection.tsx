@@ -19,7 +19,7 @@ import { STAGGER } from "@/lib/motion";
 import type { Profile } from "@/types";
 
 interface ContactSectionProps {
-  profile: Pick<Profile, "email" | "linkedin" | "github" | "instagram" | "location">;
+  profile: Pick<Profile, "email" | "linkedin" | "github" | "location">;
 }
 
 type FormStatus = "idle" | "loading" | "success" | "error";

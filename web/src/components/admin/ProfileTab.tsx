@@ -86,9 +86,6 @@ export function ProfileTab({ profile, onChanged, notify }: ProfileTabProps) {
         <AdminField label="GitHub URL">
           <AdminInput value={str("github")} onChange={(e) => set("github", e.target.value)} />
         </AdminField>
-        <AdminField label="Instagram URL (optional)">
-          <AdminInput value={str("instagram")} onChange={(e) => set("instagram", e.target.value)} />
-        </AdminField>
       </div>
 
       {/* ── Bio + currently ──────────────────────────────────────────── */}

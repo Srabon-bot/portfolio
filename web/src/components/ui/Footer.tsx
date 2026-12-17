@@ -13,7 +13,7 @@ import { Container } from "./Container";
 import type { Profile } from "@/types";
 
 interface FooterProps {
-  profile: Pick<Profile, "email" | "linkedin" | "github" | "instagram">;
+  profile: Pick<Profile, "email" | "linkedin" | "github">;
 }
 
 /* The four strip segment colors — driven by --strip-* theme variables so
@@ -28,7 +28,6 @@ export function Footer({ profile }: FooterProps) {
     { label: "LinkedIn", href: profile.linkedin },
     { label: "GitHub",   href: profile.github   },
     { label: "Email",    href: `mailto:${profile.email}` },
-    ...(profile.instagram ? [{ label: "Instagram", href: profile.instagram }] : []),
   ];
 
   /* Footer nav links */  const footerNav = [

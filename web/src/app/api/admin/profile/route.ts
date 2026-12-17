@@ -35,7 +35,7 @@ export async function PUT(req: NextRequest) {
   [
     "name", "displayName", "role", "tagline", "avatarUrl", "photoUrl",
     "location", "email", "linkedin", "github", "twitter", "telegram",
-    "instagram", "resumeUrl", "seoTitle", "seoDescription",
+    "resumeUrl", "seoTitle", "seoDescription",
   ].forEach((k) => {
     if (k in b) update[k] = typeof b[k] === "string" ? b[k] : b[k];
   });

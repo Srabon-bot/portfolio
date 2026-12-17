@@ -71,7 +71,6 @@ export interface Profile {
   linkedin: string;
   github: string;
   twitter?: string;
-  instagram?: string;
   telegram?: string;
   aboutParagraphs: string[];
   currently: {

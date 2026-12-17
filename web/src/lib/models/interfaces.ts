@@ -22,7 +22,6 @@ export interface IProfile {
   github: string;
   twitter?: string;
   telegram?: string;
-  instagram?: string;
   aboutParagraphs: string[];
   currently: {
     building: string;

@@ -25,7 +25,6 @@ export const seedProfile: Profile = {
   email: "srabon361@gmail.com",
   linkedin: "https://www.linkedin.com/in/shahriar-hossain-b0589a402/",
   github: "https://github.com/Srabon-bot",
-  instagram: "https://www.instagram.com/its_srabon_here_/",
   aboutParagraphs: [
     "I am a final-semester Computer Science student at the University of Information Technology and Sciences (UITS) in Dhaka. I build full-stack web applications with React, Next.js, Node.js, Express, and MongoDB — the kind of apps that solve real, everyday problems.",
     "My standout project is Haal Khata, a voice-first digital ledger for Bangladesh's neighborhood shopkeepers that speaks Bangla, English, and Korean. It won the grand prize at the KAIST training program. That project taught me how good engineering and local cultural context can produce something people genuinely need.",
