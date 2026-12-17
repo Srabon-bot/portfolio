@@ -106,20 +106,20 @@ const PROJECTS = [
     ],
   },
   {
-    title: "BazarDor",
-    meta: "Commodity price tracker",
+    title: "Themely",
+    meta: "E-commerce theme editor",
     summary:
-      "Responsive grocery and commodity price tracker for Bangladesh with a Bangla interface.",
+      "Live storefront theme customizer: every panel change restyles an isolated preview instantly.",
     stack:
-      "Next.js, React 19, TypeScript, MongoDB, Better Auth, Tailwind CSS, DaisyUI",
+      "Next.js 16, React 19, TypeScript, Tailwind CSS v4, Zod, Vitest",
     bullets: [
-      "Daily price ticker with risers and fallers.",
-      "Category-wise price pages with sorting that treats prices as real numbers.",
-      "Sign-in with email, Google or GitHub to open product pages with a market-by-market price comparison.",
+      "Built a live theme editor where every panel change (colors, fonts, header, hero, featured products, footer) restyles an isolated storefront preview instantly.",
+      "Undo/redo with per-field coalescing, drag-and-drop section reorder with keyboard alternatives, five full style presets, and JSON backup/restore.",
+      "Zod-validated single-reducer state, hydration-safe local persistence, 43 Vitest tests, 0 axe accessibility violations, Lighthouse 95/100/100/100.",
     ],
     links: [
-      { label: "Live", href: "https://assignment-7-kw2m.vercel.app" },
-      { label: "GitHub", href: "https://github.com/Srabon-bot/BazarDor" },
+      { label: "Live", href: "https://themely-steel.vercel.app" },
+      { label: "GitHub", href: "https://github.com/Srabon-bot/Themely" },
     ],
   },
 ];
@@ -130,9 +130,9 @@ export default async function ResumePage() {
   const downloadUrl =
     profile.resumeUrl && !profile.resumeUrl.startsWith("PLACEHOLDER")
       ? profile.resumeUrl
-      : "/Shahriar_Hossain_Srabon_Resume.pdf";
+      : "/Md_Shahriar_Hossain_Srabon_Resume_Full-Stack_Developer.pdf";
 
-  const downloadFilename = "Md_Shahriar_Hossain_Srabon_Resume.pdf";
+  const downloadFilename = "Md_Shahriar_Hossain_Srabon_Resume_Full-Stack_Developer.pdf";
 
   return (
     <div className="min-h-screen py-12 px-4 md:px-8">
@@ -153,8 +153,8 @@ export default async function ResumePage() {
         <div className="flex items-center gap-3">
           <ThemeToggle />
           <a
-            href="/Shahriar_Hossain_Srabon_Resume.docx"
-            download="Md_Shahriar_Hossain_Srabon_Resume.docx"
+            href="/Md_Shahriar_Hossain_Srabon_Resume_Full-Stack_Developer.docx"
+            download="Md_Shahriar_Hossain_Srabon_Resume_Full-Stack_Developer.docx"
             className="text-xs font-bold hover:text-text transition-colors underline"
             style={{ color: "var(--color-muted)" }}
             title="Download Word (.docx) format"

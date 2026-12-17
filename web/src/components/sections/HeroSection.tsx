@@ -24,13 +24,11 @@ import { fadeUp } from "@/lib/motion";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Container } from "@/components/ui/Container";
-import { Pass } from "@/components/Pass";
-import type { Education, Profile } from "@/types";
+import { LanyardPass } from "@/components/pass/LanyardPass";
+import type { Profile } from "@/types";
 
 interface HeroSectionProps {
   profile: Profile;
-  /** First entry feeds the pass's UITS · CSE line and dossier. */
-  education?: Education[];
   /** Real counts for the playful stats pebbles */
   stats?: {
     projects: number;
@@ -41,7 +39,7 @@ interface HeroSectionProps {
 /* Core stack chips featured in the hero for recruiters */
 const HERO_STACK = ["React", "Next.js", "TypeScript", "Node.js", "MongoDB"];
 
-export function HeroSection({ profile, education, stats }: HeroSectionProps) {
+export function HeroSection({ profile, stats }: HeroSectionProps) {
   return (
     <section
       id="hero"
@@ -53,7 +51,7 @@ export function HeroSection({ profile, education, stats }: HeroSectionProps) {
         <div className="flex flex-col-reverse lg:grid lg:grid-cols-2 lg:items-center" style={{ gap: "clamp(1.25rem, 0.75rem + 1.6vw, 3rem)" }}>
 
         {/* ── Left / Bottom: text content ───────────────────────────── */}
-        <div className="relative z-10 flex flex-col" style={{ gap: "var(--space-block)" }}>
+        <div className="relative z-10 flex flex-col pt-[352px] lg:pt-0" style={{ gap: "var(--space-block)" }}>
 
           {/* (kicker row + masthead + rule are below) */}
 
@@ -162,7 +160,7 @@ export function HeroSection({ profile, education, stats }: HeroSectionProps) {
             <Button variant="primary" href="#projects">
               View projects
             </Button>
-            <Button variant="secondary" href="/Shahriar_Hossain_Srabon_Resume.pdf" download>
+            <Button variant="secondary" href="/Md_Shahriar_Hossain_Srabon_Resume_Full-Stack_Developer.pdf" download>
               <svg
                 width="16" height="16"
                 viewBox="0 0 24 24"
@@ -216,6 +214,23 @@ export function HeroSection({ profile, education, stats }: HeroSectionProps) {
               </span>
             </motion.div>
           )}
+
+          {/* Hint for the interactive pass hanging behind the copy */}
+          <motion.p
+            custom={0.44}
+            variants={fadeUp}
+            data-motion=""
+            initial="hidden"
+            animate="visible"
+            className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-faint"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block h-1.5 w-1.5 flex-shrink-0 rounded-full"
+              style={{ background: "var(--color-accent)" }}
+            />
+            Drag the pass · Click to flip
+          </motion.p>
 
           {/* Signature block — engraved social monograms, visible on every breakpoint */}
           <motion.nav
@@ -273,13 +288,15 @@ export function HeroSection({ profile, education, stats }: HeroSectionProps) {
           </motion.nav>
         </div>
 
-        {/* ── Right / Top: the Field Pass ────────────────────────────── */}
-        {/* §4 host integration: no reveal/motion transform on this wrapper —
-            a transformed ancestor skews the first drag's measurements, and
-            the pass owns its own physics/flip. The copy column sits at
-            relative z-10 so the card paints behind the text. */}
-        <div className="hero-pass relative z-0 flex w-full justify-center lg:justify-end">
-          <Pass profile={profile} education={education?.[0] ?? null} />
+        {/* ── The lanyard pass ───────────────────────────────────────── */}
+        {/* The pass layer covers the whole hero at every screen size, so
+            the card can be dragged anywhere in view. The copy column
+            (relative z-10) paints above it; on phones the copy is padded
+            down past the card's resting zone so nothing overlaps until
+            the card is dragged there. No reveal/motion transform on this
+            wrapper — a transformed ancestor skews drag measurements. */}
+        <div className="hero-pass absolute inset-0 z-0">
+          <LanyardPass className="h-full w-full" />
         </div>
 
         </div>

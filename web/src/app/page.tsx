@@ -53,7 +53,6 @@ export default async function HomePage() {
       <main>
         <HeroSection
           profile={profile}
-          education={education}
           stats={{
             projects: all.filter((p) => p.status === "published").length,
             skills: skills.length,

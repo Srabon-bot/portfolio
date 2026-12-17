@@ -37,7 +37,7 @@ export const seedProfile: Profile = {
     funFact: "Developer by day, Madridista by heart. ⚽",
   },
   /* resumeUrl points to the public PDF, can be overridden by Cloudinary via admin */
-  resumeUrl: "/Shahriar_Hossain_Srabon_Resume.pdf",
+  resumeUrl: "/Md_Shahriar_Hossain_Srabon_Resume_Full-Stack_Developer.pdf",
   resumeUpdatedAt: "2026-10",
   seoTitle: "Srabon — Full-Stack Developer (MERN)",
   seoDescription:
@@ -280,6 +280,53 @@ export const seedProjects: Project[] = [
     hardProblemFix:
       "The category view parses each price into a numeric value before sorting, so Low-to-High and High-to-Low reflect real market rates across every unit.",
     type: "full-stack",
+    featured: false,
+    order: 8,
+    status: "published",
+  },
+  {
+    _id: "proj-themely",
+    slug: "themely",
+    title: "Themely",
+    tagline: "E-commerce storefront theme editor with a live preview.",
+    problem:
+      "Small storefronts need to restyle their shop (colors, fonts, header, hero, products, footer) without touching code or waiting on a deploy.",
+    description:
+      "Themely is a theme customizer for an ecommerce storefront: edit settings in the left panel and every change appears instantly in the live preview on the right. Five tabs restyle the storefront through scoped CSS variables, with undo/redo, style presets, drag-reorder, and JSON backup.",
+    role: "Frontend Developer",
+    features: [
+      "Editor panel with five tabs (General, Header, Hero Section, Featured Products, Footer) restyling an isolated storefront preview instantly.",
+      "Undo/redo with per-field coalescing (buttons plus Ctrl+Z / Ctrl+Shift+Z) and a hand-written past/present/future history.",
+      "Drag-and-drop section reorder with keyboard and button alternatives, plus five full style presets (palette, type, shapes, layout, density together).",
+      "JSON backup/export and restore/import, local image upload preview, and desktop/tablet/mobile preview frames with animated transitions.",
+    ],
+    stack: ["Next.js 16", "React 19", "TypeScript", "Tailwind CSS v4", "Zod", "Vitest", "Radix UI", "@dnd-kit"],
+    liveUrl: "https://themely-steel.vercel.app",
+    repoUrl: "https://github.com/Srabon-bot/Themely",
+    coverImage: "/projects/themely/desktop-loaded.png",
+    screenshots: [
+      "/projects/themely/desktop-loaded.png",
+      "/projects/themely/device-tablet.png",
+      "/projects/themely/device-mobile.png",
+    ],
+    setupInstructions:
+      "1. Clone the repository: `git clone https://github.com/Srabon-bot/Themely.git`\n2. Install dependencies: `npm install`\n3. Start the dev server: `npm run dev`\n4. Run the tests: `npm test` (43 Vitest unit tests)",
+    improvements:
+      "Move mock products and persistence behind a real API / account so drafts sync across devices. Add shared preset import/export (link or code) so teams can hand off a theme. Expand preset coverage (RTL, more type pairings) and add visual regression tests on top of the Vitest + axe/Lighthouse gates.",
+    architectureSummary:
+      "A Next.js App Router frontend where one typed reducer owns the theme config and the preview reads it as scoped CSS variables.",
+    architectureFlow:
+      "[Editor panel / DynamicField] ──▶ (dispatch field/set)\nuseReducer ThemeProvider + {past, present, future} history\nZod schema validates every value before it enters state\nThemeConfig ──▶ --store-* CSS variables scoped to the preview wrapper\nStorefrontPreview (Announcement / Header / Hero / Featured / Footer)",
+    architectureNotes:
+      "Zod validates every value before it enters state, so invalid colors or URLs never reach the preview. Text on primary colors is picked by WCAG luminance. Drafts are parsed on load; an unreadable stored draft is kept under a backup key instead of being silently overwritten.",
+    deploymentNotes:
+      "Deployed on Vercel. No backend by design: mock products and browser storage only.\nThe draft autosaves with a 300ms debounce and flushes on pagehide, so a fast reload never loses an edit.",
+    hardProblemTitle: "Undo that steps by field, not by keystroke",
+    hardProblemContext:
+      "A color picker or slider fires dozens of updates during one drag; a naive history would make Ctrl+Z take forever to get anywhere.",
+    hardProblemFix:
+      "The history wrapper coalesces rapid edits to the same field into one undo step using timestamps carried inside actions (keeping the reducer pure), while discrete actions always push their own step and a discard clears history entirely.",
+    type: "frontend",
     featured: true,
     order: 4,
     status: "published",
